@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Words by Length - Playing with Letters</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.1/font/bootstrap-icons.min.css" rel="stylesheet">
+  <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+  <style>
+    :root {
+      --primary-color: #2563eb;
+      --secondary-color: #64748b;
+      --success-color: #10b981;
+      --dark-bg: #0f172a;
+      --card-bg: #ffffff;
+      --text-primary: #1e293b;
+      --text-secondary: #64748b;
+      --border-color: #e2e8f0;
+      --hover-bg: #f8fafc;
+    }
+
+    [data-theme="dark"] {
+      --primary-color: #3b82f6;
+      --card-bg: #1e293b;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --border-color: #334155;
+      --hover-bg: #334155;
+      --dark-bg: #0f172a;
+    }
+/* Apply primary color to headings + table cells in dark mode */
+[data-theme="dark"] h2,
+[data-theme="dark"] h3,
+[data-theme="dark"] td {
+  color: var(--primary-color);
+}
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--hover-bg);
+      color: var(--text-primary);
+      transition: background-color 0.3s ease;
+      min-height: 100vh;
+    }
+
+    .header {
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border-color);
+      padding: 1.5rem 0;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .header-content {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 0 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--primary-color);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .theme-toggle {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 1.5rem;
+      cursor: pointer;
+      padding: 0.5rem;
+      border-radius: 0.5rem;
+      transition: all 0.2s;
+    }
+
+    .theme-toggle:hover {
+      background: var(--hover-bg);
+      color: var(--primary-color);
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+
+    .page-title {
+      font-size: 2.5rem;
+      font-weight: 800;
+      margin-bottom: 0.5rem;
+      background: linear-gradient(135deg, var(--primary-color) 0%, #7c3aed 100%);
+      -webkit-background-clip: text;
+            background-clip: text;
+
+      -webkit-text-fill-color: transparent;
+    }
+
+    .page-subtitle {
+      color: var(--text-secondary);
+      font-size: 1.1rem;
+      margin-bottom: 2rem;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 1rem;
+      padding: 2rem;
+      border: 1px solid var(--border-color);
+      margin-bottom: 2rem;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+
+    .search-container {
+      margin-bottom: 2rem;
+    }
+
+    .search-box {
+      position: relative;
+      max-width: 600px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 1rem 1rem 1rem 3rem;
+      border: 2px solid var(--border-color);
+      border-radius: 0.75rem;
+      font-size: 1.1rem;
+      background: var(--card-bg);
+      color: var(--text-primary);
+      transition: all 0.2s;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-secondary);
+      font-size: 1.25rem;
+    }
+
+    .filters {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-top: 1rem;
+      align-items: center;
+    }
+
+    .filter-label {
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .length-filter {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .length-btn {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      padding: 0.5rem 1rem;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.2s;
+      font-size: 0.9rem;
+    }
+
+    .length-btn:hover {
+      background: var(--hover-bg);
+      border-color: var(--primary-color);
+    }
+
+    .length-btn.active {
+      background: var(--primary-color);
+      color: white;
+      border-color: var(--primary-color);
+    }
+
+    .results-info {
+      color: var(--text-secondary);
+      margin-bottom: 1rem;
+      font-size: 0.95rem;
+    }
+
+    .word-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+
+    .word-group {
+      background: var(--card-bg);
+      border-radius: 0.75rem;
+      padding: 1.5rem;
+      border: 1px solid var(--border-color);
+    }
+
+    .word-group-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 2px solid var(--border-color);
+    }
+
+    .word-group-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--primary-color);
+    }
+
+    .word-count-badge {
+      background: var(--hover-bg);
+      color: var(--text-secondary);
+      padding: 0.25rem 0.75rem;
+      border-radius: 1rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .word-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .word-item {
+      padding: 0.5rem;
+      background: var(--hover-bg);
+      border-radius: 0.5rem;
+      font-family: 'Courier New', monospace;
+      font-size: 0.95rem;
+      transition: all 0.2s;
+    }
+
+    .word-item:hover {
+      background: var(--primary-color);
+      color: white;
+      transform: translateX(4px);
+    }
+
+    .word-item.highlight {
+      background: linear-gradient(135deg, var(--primary-color) 0%, #7c3aed 100%);
+      color: white;
+      font-weight: 600;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 3rem;
+      color: var(--text-secondary);
+    }
+
+    .spinner {
+      border: 3px solid var(--border-color);
+      border-top: 3px solid var(--primary-color);
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 1rem;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .no-results {
+      text-align: center;
+      padding: 3rem;
+      color: var(--text-secondary);
+    }
+
+    .no-results i {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+      display: block;
+    }
+
+    /* Scrollbar styling */
+    .word-list::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .word-list::-webkit-scrollbar-track {
+      background: var(--hover-bg);
+      border-radius: 4px;
+    }
+
+    .word-list::-webkit-scrollbar-thumb {
+      background: var(--border-color);
+      border-radius: 4px;
+    }
+
+    .word-list::-webkit-scrollbar-thumb:hover {
+      background: var(--text-secondary);
+    }
+
+    @media (max-width: 768px) {
+      .page-title {
+        font-size: 2rem;
+      }
+      
+      .word-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .filters {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-content">
+      <a href="index.html" class="logo">
+        <i class="bi bi-alphabet"></i>
+        Playing with Letters
+      </a>
+      <button class="theme-toggle" id="themeToggle">
+        <i class="bi bi-moon-fill"></i>
+      </button>
+    </div>
+  </header>
+
+  <div class="container">
+    <h1 class="page-title"><i class="bi bi-list-ul"></i> Words by Length</h1>
+    <p class="page-subtitle">Browse and search all words organized by letter count</p>
+
+    <div id="loading" class="loading">
+      <div class="spinner"></div>
+      <p>Loading dictionary...</p>
+    </div>
+
+    <div id="content" style="display: none;">
+      <!-- Search and Filters -->
+      <div class="card search-container">
+        <div class="search-box">
+          <i class="bi bi-search search-icon"></i>
+          <input 
+            type="text" 
+            class="search-input" 
+            id="searchInput" 
+            placeholder="Search for words..."
+            autocomplete="off"
+          >
+        </div>
+        <div class="filters">
+          <span class="filter-label">Filter by length:</span>
+          <div class="length-filter" id="lengthFilter">
+            <button class="length-btn active" data-length="all">All</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Results Info -->
+      <div class="results-info" id="resultsInfo"></div>
+
+      <!-- Word Grid -->
+      <div class="word-grid" id="wordGrid"></div>
+
+      <!-- No Results -->
+      <div class="no-results" id="noResults" style="display: none;">
+        <i class="bi bi-search"></i>
+        <h3>No words found</h3>
+        <p>Try adjusting your search or filter</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let allWords = [];
+    let filteredData = {};
+    let currentLengthFilter = 'all';
+    let currentSearch = '';
+
+    // Theme Toggle
+    const themeToggle = document.getElementById('themeToggle');
+    const html = document.documentElement;
+    const icon = themeToggle.querySelector('i');
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    html.setAttribute('data-theme', savedTheme);
+    icon.className = savedTheme === 'light' ? 'bi bi-moon-fill' : 'bi bi-sun-fill';
+
+    themeToggle.addEventListener('click', () => {
+      const currentTheme = html.getAttribute('data-theme');
+      const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+      html.setAttribute('data-theme', newTheme);
+      localStorage.setItem('theme', newTheme);
+      icon.className = newTheme === 'light' ? 'bi bi-moon-fill' : 'bi bi-sun-fill';
+    });
+
+    // Load dictionary
+    $(document).ready(async function() {
+      try {
+        const response = await fetch('dictionary.json');
+        allWords = await response.json();
+        
+        initializePage();
+        
+        $('#loading').hide();
+        $('#content').show();
+      } catch (error) {
+        $('#loading').html('<p style="color: var(--warning-color);">Error loading dictionary. Please refresh the page.</p>');
+      }
+    });
+
+    function initializePage() {
+      // Organize words by length
+      const wordsByLength = {};
+      let maxLength = 0;
+      
+      allWords.forEach(word => {
+        const length = word.length;
+        if (!wordsByLength[length]) {
+          wordsByLength[length] = [];
+        }
+        wordsByLength[length].push(word);
+        maxLength = Math.max(maxLength, length);
+      });
+
+      // Sort words in each group
+      Object.keys(wordsByLength).forEach(length => {
+        wordsByLength[length].sort();
+      });
+
+      filteredData = wordsByLength;
+
+      // Create length filter buttons
+      createLengthFilters(maxLength);
+
+      // Display all words initially
+      displayWords();
+
+      // Setup search
+      $('#searchInput').on('input', function() {
+        currentSearch = $(this).val().toLowerCase().trim();
+        filterAndDisplay();
+      });
+    }
+
+    function createLengthFilters(maxLength) {
+      const filterContainer = $('#lengthFilter');
+      
+      // Add common lengths first
+      const commonLengths = [3, 4, 5, 6, 7, 8, 9, 10];
+      commonLengths.forEach(length => {
+        if (filteredData[length]) {
+          filterContainer.append(`
+            <button class="length-btn" data-length="${length}">${length}</button>
+          `);
+        }
+      });
+
+      // Add "Other" for remaining lengths
+      filterContainer.append(`
+        <button class="length-btn" data-length="other">Other</button>
+      `);
+
+      // Handle filter clicks
+      $('.length-btn').on('click', function() {
+        $('.length-btn').removeClass('active');
+        $(this).addClass('active');
+        currentLengthFilter = $(this).data('length');
+        filterAndDisplay();
+      });
+    }
+
+    function filterAndDisplay() {
+      const filtered = {};
+      let totalWords = 0;
+      let totalGroups = 0;
+
+      Object.keys(filteredData).forEach(length => {
+        const lengthNum = parseInt(length);
+        
+        // Apply length filter
+        let showGroup = false;
+        if (currentLengthFilter === 'all') {
+          showGroup = true;
+        } else if (currentLengthFilter === 'other') {
+          showGroup = lengthNum > 10;
+        } else {
+          showGroup = lengthNum === currentLengthFilter;
+        }
+
+        if (!showGroup) return;
+
+        // Apply search filter
+        let words = filteredData[length];
+        if (currentSearch) {
+          words = words.filter(word => 
+            word.toLowerCase().includes(currentSearch)
+          );
+        }
+
+        if (words.length > 0) {
+          filtered[length] = words;
+          totalWords += words.length;
+          totalGroups++;
+        }
+      });
+
+      displayWords(filtered, totalWords, totalGroups);
+    }
+
+    function displayWords(data = filteredData, totalWords = null, totalGroups = null) {
+      const grid = $('#wordGrid');
+      grid.empty();
+
+      // Calculate totals if not provided
+      if (totalWords === null) {
+        totalWords = Object.values(data).reduce((sum, words) => sum + words.length, 0);
+        totalGroups = Object.keys(data).length;
+      }
+
+      // Update results info
+      const searchText = currentSearch ? ` matching "${currentSearch}"` : '';
+      const filterText = currentLengthFilter !== 'all' ? ` with ${currentLengthFilter} ${currentLengthFilter === 'other' ? '10+' : ''} letters` : '';
+      $('#resultsInfo').html(`
+        Showing <strong>${totalWords.toLocaleString()}</strong> words in <strong>${totalGroups}</strong> groups${searchText}${filterText}
+      `);
+
+      // Show no results message
+      if (totalWords === 0) {
+        grid.hide();
+        $('#noResults').show();
+        return;
+      }
+
+      grid.show();
+      $('#noResults').hide();
+
+      // Sort lengths
+      const sortedLengths = Object.keys(data).sort((a, b) => parseInt(a) - parseInt(b));
+
+      // Display word groups
+      sortedLengths.forEach(length => {
+        const words = data[length];
+        const displayWords = words.slice(0, 100); // Limit to 100 words per group for performance
+        const hasMore = words.length > 100;
+
+        const wordItems = displayWords.map(word => {
+          const isMatch = currentSearch && word.toLowerCase().includes(currentSearch);
+          const className = isMatch ? 'word-item highlight' : 'word-item';
+          return `<div class="${className}">${word}</div>`;
+        }).join('');
+
+        grid.append(`
+          <div class="word-group">
+            <div class="word-group-header">
+              <div class="word-group-title">${length} Letters</div>
+              <div class="word-count-badge">${words.length.toLocaleString()}</div>
+            </div>
+            <div class="word-list">
+              ${wordItems}
+              ${hasMore ? `<div class="word-item" style="font-style: italic; opacity: 0.7;">...and ${(words.length - 100).toLocaleString()} more</div>` : ''}
+            </div>
+          </div>
+        `);
+      });
+    }
+  </script>
+</body>
+</html>

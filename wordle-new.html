@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wordle Optimizer - Playing with Letters</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.1/font/bootstrap-icons.min.css" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+  <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+  <style>
+    :root {
+      --primary-color: #2563eb;
+      --secondary-color: #64748b;
+      --success-color: #10b981;
+      --warning-color: #f59e0b;
+      --dark-bg: #0f172a;
+      --card-bg: #ffffff;
+      --text-primary: #1e293b;
+      --text-secondary: #64748b;
+      --border-color: #e2e8f0;
+      --hover-bg: #f8fafc;
+    }
+
+    [data-theme="dark"] {
+      --primary-color: #3b82f6;
+      --card-bg: #1e293b;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --border-color: #334155;
+      --hover-bg: #334155;
+      --dark-bg: #0f172a;
+    }
+/* Apply primary color to headings + table cells in dark mode */
+[data-theme="dark"] h2,
+[data-theme="dark"] h3,
+[data-theme="dark"] td {
+  color: var(--primary-color);
+}
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--hover-bg);
+      color: var(--text-primary);
+      transition: background-color 0.3s ease;
+      min-height: 100vh;
+    }
+
+    .header {
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border-color);
+      padding: 1.5rem 0;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .header-content {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 0 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--primary-color);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .theme-toggle {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 1.5rem;
+      cursor: pointer;
+      padding: 0.5rem;
+      border-radius: 0.5rem;
+      transition: all 0.2s;
+    }
+
+    .theme-toggle:hover {
+      background: var(--hover-bg);
+      color: var(--primary-color);
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+
+    .page-title {
+      font-size: 2.5rem;
+      font-weight: 800;
+      margin-bottom: 0.5rem;
+      background: linear-gradient(135deg, var(--primary-color) 0%, #7c3aed 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .page-subtitle {
+      color: var(--text-secondary);
+      font-size: 1.1rem;
+      margin-bottom: 2rem;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 1rem;
+      padding: 2rem;
+      border: 1px solid var(--border-color);
+      margin-bottom: 2rem;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+
+    .card-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .card-description {
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin-bottom: 1.5rem;
+    }
+
+    .strategy-tabs {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      border-bottom: 2px solid var(--border-color);
+      flex-wrap: wrap;
+    }
+
+    .strategy-tab {
+      background: none;
+      border: none;
+      padding: 1rem 1.5rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: all 0.2s;
+      margin-bottom: -2px;
+    }
+
+    .strategy-tab:hover {
+      color: var(--primary-color);
+    }
+
+    .strategy-tab.active {
+      color: var(--primary-color);
+      border-bottom-color: var(--primary-color);
+    }
+
+    .strategy-content {
+      display: none;
+    }
+
+    .strategy-content.active {
+      display: block;
+    }
+
+    .featured-word {
+      background: linear-gradient(135deg, var(--primary-color) 0%, #7c3aed 100%);
+      border-radius: 1rem;
+      padding: 2rem;
+      color: white;
+      margin-bottom: 2rem;
+    }
+
+    .featured-word h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      opacity: 0.9;
+      margin-bottom: 1rem;
+    }
+
+    .word-display {
+      font-size: 3rem;
+      font-weight: 800;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+    }
+
+    .word-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+
+    .word-stat {
+      background: rgba(255, 255, 255, 0.2);
+      padding: 1rem;
+      border-radius: 0.5rem;
+    }
+
+    .word-stat-value {
+      font-size: 1.75rem;
+      font-weight: 700;
+      display: block;
+    }
+
+    .word-stat-label {
+      font-size: 0.85rem;
+      opacity: 0.9;
+      margin-top: 0.25rem;
+    }
+
+    .word-list-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+
+    .word-card {
+      background: var(--hover-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 0.75rem;
+      padding: 1.5rem;
+      transition: all 0.2s;
+      cursor: pointer;
+    }
+
+    .word-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      border-color: var(--primary-color);
+    }
+
+    .word-card-rank {
+      display: inline-block;
+      background: var(--primary-color);
+      color: white;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      text-align: center;
+      line-height: 28px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+    }
+
+    .word-card-word {
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--primary-color);
+      margin-bottom: 0.75rem;
+      font-family: 'Courier New', monospace;
+    }
+
+    .word-card-score {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .word-card-letters {
+      display: flex;
+      gap: 0.25rem;
+      flex-wrap: wrap;
+      margin-top: 0.75rem;
+    }
+
+    .letter-badge {
+      background: var(--primary-color);
+      color: white;
+      width: 24px;
+      height: 24px;
+      border-radius: 0.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      font-family: 'Courier New', monospace;
+    }
+
+    .combo-container {
+      background: var(--hover-bg);
+      border: 2px dashed var(--border-color);
+      border-radius: 1rem;
+      padding: 2rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .combo-words {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.5rem;
+    }
+
+    .combo-word {
+      flex: 1;
+      min-width: 200px;
+      background: linear-gradient(135deg, var(--primary-color) 0%, #7c3aed 100%);
+      color: white;
+      padding: 1.5rem;
+      border-radius: 0.75rem;
+      text-align: center;
+    }
+
+    .combo-word-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      opacity: 0.9;
+      margin-bottom: 0.5rem;
+    }
+
+    .combo-word-text {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      font-family: 'Courier New', monospace;
+    }
+
+    .combo-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 1rem;
+    }
+
+    .combo-stat {
+      text-align: center;
+      padding: 1rem;
+      background: var(--card-bg);
+      border-radius: 0.5rem;
+      border: 1px solid var(--border-color);
+    }
+
+    .combo-stat-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--primary-color);
+      display: block;
+    }
+
+    .combo-stat-label {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      margin-top: 0.25rem;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 3rem;
+      color: var(--text-secondary);
+    }
+
+    .spinner {
+      border: 3px solid var(--border-color);
+      border-top: 3px solid var(--primary-color);
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 1rem;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .chart-container {
+      position: relative;
+      height: 400px;
+      margin-top: 1.5rem;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+
+    .stat-box {
+      background: var(--hover-bg);
+      padding: 1.5rem;
+      border-radius: 0.75rem;
+      text-align: center;
+      border: 1px solid var(--border-color);
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--primary-color);
+      display: block;
+    }
+
+    .stat-label {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      margin-top: 0.5rem;
+    }
+
+    .position-table {
+      width: 100%;
+      margin-top: 1.5rem;
+      overflow-x: auto;
+    }
+
+    .position-table table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .position-table th,
+    .position-table td {
+      padding: 0.75rem;
+      text-align: center;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .position-table th {
+      background: var(--hover-bg);
+      font-weight: 600;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+    }
+
+    .position-table td {
+      font-family: 'Courier New', monospace;
+      font-weight: 600;
+    }
+
+    .frequency-bar {
+      height: 6px;
+      background: var(--border-color);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 0.25rem;
+    }
+
+    .frequency-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary-color) 0%, #7c3aed 100%);
+      transition: width 0.3s ease;
+    }
+
+    .methodology {
+      background: var(--hover-bg);
+      padding: 1.5rem;
+      border-radius: 0.75rem;
+      border-left: 4px solid var(--primary-color);
+      margin-top: 1.5rem;
+    }
+
+    .methodology h4 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+      color: var(--primary-color);
+    }
+
+    .methodology p {
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin-bottom: 0.5rem;
+    }
+
+    .methodology ul {
+      color: var(--text-secondary);
+      line-height: 1.8;
+      margin-left: 1.5rem;
+    }
+
+    @media (max-width: 768px) {
+      .page-title {
+        font-size: 2rem;
+      }
+      
+      .word-display {
+        font-size: 2rem;
+      }
+
+      .combo-words {
+        flex-direction: column;
+      }
+      
+      .combo-word {
+        min-width: 100%;
+      }
+
+      .word-card-word {
+        font-size: 1.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-content">
+      <a href="index.html" class="logo">
+        <i class="bi bi-alphabet"></i>
+        Playing with Letters
+      </a>
+      <button class="theme-toggle" id="themeToggle">
+        <i class="bi bi-moon-fill"></i>
+      </button>
+    </div>
+  </header>
+
+  <div class="container">
+    <h1 class="page-title"><i class="bi bi-grid-3x3-gap-fill"></i> Wordle Optimizer</h1>
+    <p class="page-subtitle">Find the mathematically optimal starting words using letter frequency and position analysis</p>
+
+    <div id="loading" class="loading">
+      <div class="spinner"></div>
+      <p>Analyzing 5-letter words...</p>
+    </div>
+
+    <div id="content" style="display: none;">
+      <!-- Optimal Starting Words -->
+      <div class="card">
+        <h2 class="card-title">
+          <i class="bi bi-trophy-fill"></i>
+          Optimal Starting Strategies
+        </h2>
+        <p class="card-description">
+          These recommendations are based on analyzing letter frequency and positional probability across all 5-letter English words. 
+          Each word is scored based on how often its letters appear in the dictionary and how well they match common letter positions.
+        <br><strong><i>The dictionary this analysis is based on is NOT necessarily the same list the Wordle words are based on.</i></strong>
+        </p>
+
+        <!-- Strategy Tabs -->
+        <div class="strategy-tabs">
+          <button class="strategy-tab active" data-tab="single">Single Word</button>
+          <button class="strategy-tab" data-tab="double">2-Word Combo</button>
+          <button class="strategy-tab" data-tab="triple">3-Word Combo</button>
+        </div>
+
+        <!-- Single Word Strategy -->
+        <div class="strategy-content active" id="single-content">
+          <div class="methodology">
+            <h4><i class="bi bi-lightbulb-fill"></i> How It Works</h4>
+            <p>Each word is scored using a combination of:</p>
+            <ul>
+              <li><strong>Letter Frequency (40%):</strong> How common each unique letter is across all 5-letter words</li>
+              <li><strong>Position Frequency (60%):</strong> How often each letter appears in its specific position</li>
+            </ul>
+            <p>Words with more unique letters and commonly-positioned letters score higher.</p>
+          </div>
+
+          <div id="singleWordFeature"></div>
+          
+          <h3 style="margin-top: 2rem; margin-bottom: 1rem;">Top 20 Starting Words</h3>
+          <div class="word-list-grid" id="singleWordList"></div>
+        </div>
+
+        <!-- Double Word Strategy -->
+        <div class="strategy-content" id="double-content">
+          <div class="methodology">
+            <h4><i class="bi bi-lightbulb-fill"></i> How It Works</h4>
+            <p>Two-word combinations are optimized for maximum letter coverage:</p>
+            <ul>
+              <li><strong>Zero Overlap:</strong> The two words share no common letters</li>
+              <li><strong>10 Unique Letters:</strong> Together they test 10 different letters</li>
+              <li><strong>Combined Score:</strong> Both words individually have high frequency scores</li>
+            </ul>
+            <p>This strategy eliminates ~38% of the alphabet in just two guesses.</p>
+          </div>
+
+          <div id="doubleWordFeature"></div>
+
+          <h3 style="margin-top: 2rem; margin-bottom: 1rem;">Top 10 Two-Word Combinations</h3>
+          <div class="word-list-grid" id="doubleWordList"></div>
+        </div>
+
+        <!-- Triple Word Strategy -->
+        <div class="strategy-content" id="triple-content">
+          <div class="methodology">
+            <h4><i class="bi bi-lightbulb-fill"></i> How It Works</h4>
+            <p>Three-word combinations provide maximum elimination:</p>
+            <ul>
+              <li><strong>15 Unique Letters:</strong> Tests more than half the alphabet</li>
+              <li><strong>No Overlap:</strong> All 15 letters are different across the three words</li>
+              <li><strong>Optimal Coverage:</strong> High-frequency letters in common positions</li>
+            </ul>
+            <p>This aggressive strategy is best for hard mode or when you want maximum information.</p>
+          </div>
+
+          <div id="tripleWordFeature"></div>
+
+          <h3 style="margin-top: 2rem; margin-bottom: 1rem;">Top 10 Three-Word Combinations</h3>
+          <div class="word-list-grid" id="tripleWordList"></div>
+        </div>
+      </div>
+
+      <!-- Letter Frequency Chart -->
+      <div class="card">
+        <h2 class="card-title">
+          <i class="bi bi-bar-chart-fill"></i>
+          Letter Frequency in 5-Letter Words
+        </h2>
+        <div class="stats-grid" id="statsGrid"></div>
+        <div class="chart-container">
+          <canvas id="frequencyChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Position Analysis -->
+      <div class="card">
+        <h2 class="card-title">
+          <i class="bi bi-grid-fill"></i>
+          Letter Position Frequency
+        </h2>
+        <p class="card-description">
+          Shows how often each letter appears in each position (1-5) across all 5-letter words. 
+          This data helps identify which letters are most common in specific positions.
+        </p>
+        <div class="position-table" id="positionTable"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let allWordScores = [];
+    let allCombos2 = [];
+    let allCombos3 = [];
+
+    // Theme Toggle
+    const themeToggle = document.getElementById('themeToggle');
+    const html = document.documentElement;
+    const icon = themeToggle.querySelector('i');
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    html.setAttribute('data-theme', savedTheme);
+    icon.className = savedTheme === 'light' ? 'bi bi-moon-fill' : 'bi bi-sun-fill';
+
+    themeToggle.addEventListener('click', () => {
+      const currentTheme = html.getAttribute('data-theme');
+      const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+      html.setAttribute('data-theme', newTheme);
+      localStorage.setItem('theme', newTheme);
+      icon.className = newTheme === 'light' ? 'bi bi-moon-fill' : 'bi bi-sun-fill';
+    });
+
+    // Tab switching
+    $('.strategy-tab').on('click', function() {
+      const tab = $(this).data('tab');
+      $('.strategy-tab').removeClass('active');
+      $(this).addClass('active');
+      $('.strategy-content').removeClass('active');
+      $(`#${tab}-content`).addClass('active');
+    });
+
+    // Load and analyze dictionary
+    $(document).ready(async function() {
+      try {
+        const response = await fetch('dictionary.json');
+        const words = await response.json();
+        const fiveLetterWords = words.filter(word => word.length === 5);
+        
+        analyzeDictionary(fiveLetterWords);
+        
+        $('#loading').hide();
+        $('#content').show();
+      } catch (error) {
+  console.error("Dictionary load error:", error);
+  $('#loading').html('<p style="color: var(--warning-color);">Error loading dictionary: ' + error + '</p>');
+}
+    });
+
+    function analyzeDictionary(words) {
+      // Calculate letter frequencies
+      const letterFreq = {};
+      const positionFreq = [{}, {}, {}, {}, {}];
+      const alphabet = 'abcdefghijklmnopqrstuvwxyz';
+      
+      alphabet.split('').forEach(letter => {
+        letterFreq[letter] = 0;
+        positionFreq.forEach(pos => pos[letter] = 0);
+      });
+
+      words.forEach(word => {
+        const letters = word.toLowerCase().split('');
+        letters.forEach((letter, index) => {
+          if (letterFreq[letter] !== undefined) {
+            letterFreq[letter]++;
+            positionFreq[index][letter]++;
+          }
+        });
+      });
+
+      // Calculate optimal starting words
+      calculateAllOptimalWords(words, letterFreq, positionFreq);
+
+      // Display statistics
+      displayStats(words, letterFreq);
+
+      // Create frequency chart
+      createFrequencyChart(letterFreq);
+
+      // Create position table
+      createPositionTable(positionFreq);
+    }
+
+function calculateAllOptimalWords(words, letterFreq, positionFreq) {
+      console.log("Starting analysis...");
+
+      // 1. Score all single words
+      allWordScores = scoreAllWords(words, letterFreq, positionFreq);
+      console.log(`Scored ${allWordScores.length} words. Best word: ${allWordScores[0].word}`);
+      
+      // 2. Find 2-word combos
+      allCombos2 = findTwoWordCombos(allWordScores);
+      console.log(`Found ${allCombos2.length} 2-word combinations.`);
+
+      // 3. Find 3-word combos (using the 2-word combos as a base)
+      allCombos3 = findThreeWordCombos(allWordScores, allCombos2);
+      console.log(`Found ${allCombos3.length} 3-word combinations.`);
+
+      // 4. Display all results
+      displaySingleWords();
+      displayDoubleWords();
+      displayTripleWords();
+    }
+    
+function scoreAllWords(words, letterFreq, positionFreq) {
+      const scored = words.map(word => {
+        const letters = word.toLowerCase().split('');
+        const uniqueLetters = [...new Set(letters)];
+        
+        const freqScore = uniqueLetters.reduce((sum, letter) => 
+          sum + letterFreq[letter], 0);
+        
+        const posScore = letters.reduce((sum, letter, index) => 
+          sum + positionFreq[index][letter], 0);
+        
+        // Bonus for 5 unique letters, as they are better combo-builders
+        const uniqueBonus = uniqueLetters.length === 5 ? 1.05 : 1.0;
+        const totalScore = ((freqScore * 0.4) + (posScore * 0.6)) * uniqueBonus;
+        
+        return { 
+          word, 
+          score: totalScore, 
+          uniqueLetters: uniqueLetters.length,
+          freqScore,
+          posScore
+        };
+      });
+
+      // Sort all words by score, descending
+      return scored.sort((a, b) => b.score - a.score);
+    }
+
+    function findTwoWordCombos(allWordScores) {
+      let combos = [];
+      
+      // Use Top 200 as anchors
+      const anchorPoolSize = Math.min(200, allWordScores.length);
+      // Search the entire list
+      const searchPoolSize = allWordScores.length;
+
+      for (let i = 0; i < anchorPoolSize; i++) {
+        const word1 = allWordScores[i];
+        
+        // OPTIMIZATION: Don't use words like 'SASSY' as a base
+        if (word1.uniqueLetters < 5) continue; 
+        
+        const letters1 = new Set(word1.word.split(''));
+
+        // Start search *after* the anchor word
+        for (let j = i + 1; j < searchPoolSize; j++) {
+          const word2 = allWordScores[j];
+          
+          // OPTIMIZATION: Second word must also have 5 unique letters
+          if (word2.uniqueLetters < 5) continue; 
+
+          const letters2 = word2.word.split('');
+          const hasOverlap = letters2.some(l => letters1.has(l));
+          
+          if (!hasOverlap) {
+            const comboScore = word1.score + word2.score;
+            combos.push({
+              words: [word1.word, word2.word],
+              score: comboScore,
+              uniqueLetters: 10
+            });
+          }
+        }
+      }
+      
+      return combos.sort((a, b) => b.score - a.score);
+    }
+
+function findThreeWordCombos(allWordScores, allCombos2) {
+      let foundCombos = [];
+      
+      // Use Top 200 best 2-word combos as a base
+      const baseComboPool = allCombos2.slice(0, Math.min(200, allCombos2.length));
+      // Search all words for a 3rd match
+      const searchPoolSize = allWordScores.length;
+
+      for (const combo2 of baseComboPool) {
+        // We already know these have 10 unique letters from the previous step
+        const letters1and2 = new Set([...combo2.words[0].split(''), ...combo2.words[1].split('')]);
+
+        for (let k = 0; k < searchPoolSize; k++) {
+          const word3 = allWordScores[k];
+
+          // OPTIMIZATION: 3rd word must have 5 unique letters
+          if (word3.uniqueLetters < 5) continue;
+
+          // Skip if word is already in the combo
+          if (combo2.words.includes(word3.word)) continue;
+          
+          const letters3 = word3.word.split('');
+          const hasOverlap = letters3.some(l => letters1and2.has(l));
+
+          if (!hasOverlap) {
+            const comboScore = combo2.score + word3.score;
+            foundCombos.push({
+              words: [...combo2.words, word3.word],
+              score: comboScore,
+              uniqueLetters: 15
+            });
+          }
+        }
+      }
+
+      // De-duplicate: [A, B, C] and [A, C, B] might both be found.
+      // We keep only the highest-scoring unique combination.
+      const uniqueCombos = new Map();
+      for (const combo of foundCombos) {
+        const sortedKey = combo.words.slice().sort().join(',');
+        if (!uniqueCombos.has(sortedKey) || uniqueCombos.get(sortedKey).score < combo.score) {
+          uniqueCombos.set(sortedKey, combo);
+        }
+      }
+
+      const allCombos3 = Array.from(uniqueCombos.values());
+      return allCombos3.sort((a, b) => b.score - a.score);
+    }
+
+function displaySingleWords() {
+  // ADD THIS CHECK AT THE TOP
+  if (!allWordScores || allWordScores.length === 0) {
+    console.error("ERROR: allWordScores array is empty.");
+    $('#singleWordFeature').html('<p>No words found to analyze.</p>'); // Show a message
+    return; // Exit the function
+  }
+  
+  const best = allWordScores[0]; // Now this is safe
+  
+      // Featured word
+      $('#singleWordFeature').html(`
+        <div class="featured-word">
+          <h3>#1 Recommended Starting Word</h3>
+          <div class="word-display">${best.word.toUpperCase()}</div>
+          <div class="word-stats">
+            <div class="word-stat">
+              <span class="word-stat-value">${best.score.toFixed(0)}</span>
+              <div class="word-stat-label">Total Score</div>
+            </div>
+            <div class="word-stat">
+              <span class="word-stat-value">${best.uniqueLetters}</span>
+              <div class="word-stat-label">Unique Letters</div>
+            </div>
+            <div class="word-stat">
+              <span class="word-stat-value">${best.freqScore.toFixed(0)}</span>
+              <div class="word-stat-label">Frequency Score</div>
+            </div>
+            <div class="word-stat">
+              <span class="word-stat-value">${best.posScore.toFixed(0)}</span>
+              <div class="word-stat-label">Position Score</div>
+            </div>
+          </div>
+        </div>
+      `);
+
+      // Top 20 list
+      const listHtml = allWordScores.slice(0, 20).map((item, index) => {
+        const letters = [...new Set(item.word.split(''))];
+        const letterBadges = letters.map(l => 
+          `<span class="letter-badge">${l.toUpperCase()}</span>`
+        ).join('');
+
+        return `
+          <div class="word-card">
+            <div class="word-card-rank">${index + 1}</div>
+            <div class="word-card-word">${item.word.toUpperCase()}</div>
+            <div class="word-card-score">
+              Score: ${item.score.toFixed(0)} • ${item.uniqueLetters} unique letters
+            </div>
+            <div class="word-card-letters">${letterBadges}</div>
+          </div>
+        `;
+      }).join('');
+
+      $('#singleWordList').html(listHtml);
+    }
+
+    function displayDoubleWords() {
+      if (!allCombos2 || allCombos2.length === 0) {
+    console.warn("No 2-word combinations were found.");
+    $('#doubleWordFeature').html('<p>No 2-word combinations found matching the criteria.</p>'); // Show a message
+    $('#doubleWordList').html(''); // Clear the list
+    return; // Exit the function
+  }
+      
+        const best = allCombos2[0];
+      
+      // Featured combo
+      $('#doubleWordFeature').html(`
+        <div class="combo-container">
+          <div class="combo-words">
+            <div class="combo-word">
+              <div class="combo-word-label">First Word</div>
+              <div class="combo-word-text">${best.words[0].toUpperCase()}</div>
+            </div>
+            <div class="combo-word">
+              <div class="combo-word-label">Second Word</div>
+              <div class="combo-word-text">${best.words[1].toUpperCase()}</div>
+            </div>
+          </div>
+          <div class="combo-stats">
+            <div class="combo-stat">
+              <span class="combo-stat-value">${best.uniqueLetters}</span>
+              <div class="combo-stat-label">Unique Letters</div>
+            </div>
+            <div class="combo-stat">
+              <span class="combo-stat-value">0</span>
+              <div class="combo-stat-label">Letter Overlap</div>
+            </div>
+            <div class="combo-stat">
+              <span class="combo-stat-value">${best.score.toFixed(0)}</span>
+              <div class="combo-stat-label">Combined Score</div>
+            </div>
+            <div class="combo-stat">
+              <span class="combo-stat-value">38%</span>
+              <div class="combo-stat-label">Alphabet Coverage</div>
+            </div>
+          </div>
+        </div>
+      `);
+
+      // Top 10 combos
+      const listHtml = allCombos2.slice(0, 10).map((item, index) => {
+        const allLetters = [...new Set([...item.words[0].split(''), ...item.words[1].split('')])];
+        const letterBadges = allLetters.map(l => 
+          `<span class="letter-badge">${l.toUpperCase()}</span>`
+        ).join('');
+
+        return `
+          <div class="word-card">
+            <div class="word-card-rank">${index + 1}</div>
+            <div class="word-card-word" style="font-size: 1.25rem;">
+              ${item.words[0].toUpperCase()} + ${item.words[1].toUpperCase()}
+            </div>
+            <div class="word-card-score">
+              Score: ${item.score.toFixed(0)} • ${item.uniqueLetters} unique letters
+            </div>
+            <div class="word-card-letters">${letterBadges}</div>
+          </div>
+        `;
+      }).join('');
+
+      $('#doubleWordList').html(listHtml);
+    }
+
+    function displayTripleWords() {
+      if (!allCombos3 || allCombos3.length === 0) {
+    console.warn("No 3-word combinations were found.");
+    $('#tripleWordFeature').html('<p>No 3-word combinations found matching the criteria.</p>'); // Show a message
+    $('#tripleWordList').html(''); // Clear the list
+    return; // Exit the function
+  }
+        const best = allCombos3[0];
+      
+      // Featured combo
+      $('#tripleWordFeature').html(`
+        <div class="combo-container">
+          <div class="combo-words">
+            <div class="combo-word">
+              <div class="combo-word-label">First Word</div>
+              <div class="combo-word-text">${best.words[0].toUpperCase()}</div>
+            </div>
+            <div class="combo-word">
+              <div class="combo-word-label">Second Word</div>
+              <div class="combo-word-text">${best.words[1].toUpperCase()}</div>
+            </div>
+            <div class="combo-word">
+              <div class="combo-word-label">Third Word</div>
+              <div class="combo-word-text">${best.words[2].toUpperCase()}</div>
+            </div>
+          </div>
+          <div class="combo-stats">
+            <div class="combo-stat">
+              <span class="combo-stat-value">${best.uniqueLetters}</span>
+              <div class="combo-stat-label">Unique Letters</div>
+            </div>
+            <div class="combo-stat">
+              <span class="combo-stat-value">0</span>
+              <div class="combo-stat-label">Letter Overlap</div>
+            </div>
+            <div class="combo-stat">
+              <span class="combo-stat-value">${best.score.toFixed(0)}</span>
+              <div class="combo-stat-label">Combined Score</div>
+            </div>
+            <div class="combo-stat">
+              <span class="combo-stat-value">58%</span>
+              <div class="combo-stat-label">Alphabet Coverage</div>
+            </div>
+          </div>
+        </div>
+      `);
+
+      // Top 10 combos
+      const listHtml = allCombos3.slice(0, 10).map((item, index) => {
+        const allLetters = [...new Set([...item.words[0].split(''), ...item.words[1].split(''), ...item.words[2].split('')])];
+        const letterBadges = allLetters.map(l => 
+          `<span class="letter-badge">${l.toUpperCase()}</span>`
+        ).join('');
+
+        return `
+          <div class="word-card">
+            <div class="word-card-rank">${index + 1}</div>
+            <div class="word-card-word" style="font-size: 1rem;">
+              ${item.words[0].toUpperCase()} + ${item.words[1].toUpperCase()} + ${item.words[2].toUpperCase()}
+            </div>
+            <div class="word-card-score">
+              Score: ${item.score.toFixed(0)} • ${item.uniqueLetters} unique letters
+            </div>
+            <div class="word-card-letters">${letterBadges}</div>
+          </div>
+        `;
+      }).join('');
+
+      $('#tripleWordList').html(listHtml);
+    }
+
+    function displayStats(words, letterFreq) {
+      const container = $('#statsGrid');
+      const totalLetters = Object.values(letterFreq).reduce((a, b) => a + b, 0);
+      const topLetters = Object.entries(letterFreq)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5);
+
+      container.append(`
+        <div class="stat-box">
+          <span class="stat-value">${words.length.toLocaleString()}</span>
+          <div class="stat-label">5-Letter Words</div>
+        </div>
+        <div class="stat-box">
+          <span class="stat-value">${totalLetters.toLocaleString()}</span>
+          <div class="stat-label">Total Letters</div>
+        </div>
+        <div class="stat-box">
+          <span class="stat-value">${topLetters[0][0].toUpperCase()}</span>
+          <div class="stat-label">Most Common Letter</div>
+        </div>
+        <div class="stat-box">
+          <span class="stat-value">${(totalLetters / words.length).toFixed(1)}</span>
+          <div class="stat-label">Avg Letters/Word</div>
+        </div>
+      `);
+    }
+
+    function createFrequencyChart(letterFreq) {
+      const sortedLetters = Object.entries(letterFreq)
+        .sort((a, b) => b[1] - a[1]);
+      
+      const ctx = document.getElementById('frequencyChart').getContext('2d');
+      const isDark = html.getAttribute('data-theme') === 'dark';
+      
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: sortedLetters.map(([letter]) => letter.toUpperCase()),
+          datasets: [{
+            label: 'Frequency',
+            data: sortedLetters.map(([, freq]) => freq),
+            backgroundColor: 'rgba(37, 99, 235, 0.8)',
+            borderColor: 'rgba(37, 99, 235, 1)',
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (context) => `Appears ${context.parsed.y} times`
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: { color: isDark ? '#334155' : '#e2e8f0' },
+              ticks: { color: isDark ? '#94a3b8' : '#64748b' }
+            },
+            x: {
+              grid: { display: false },
+              ticks: { color: isDark ? '#94a3b8' : '#64748b' }
+            }
+          }
+        }
+      });
+    }
+
+    function createPositionTable(positionFreq) {
+      const alphabet = 'abcdefghijklmnopqrstuvwxyz';
+      const maxFreq = Math.max(...positionFreq.flatMap(pos => Object.values(pos)));
+      
+      let tableHtml = `
+        <table>
+          <thead>
+            <tr>
+              <th>Letter</th>
+              <th>Position 1</th>
+              <th>Position 2</th>
+              <th>Position 3</th>
+              <th>Position 4</th>
+              <th>Position 5</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+
+      alphabet.split('').forEach(letter => {
+        tableHtml += `<tr><td style="font-weight: bold;">${letter.toUpperCase()}</td>`;
+        positionFreq.forEach(pos => {
+          const freq = pos[letter];
+          const percentage = (freq / maxFreq) * 100;
+          tableHtml += `
+            <td>
+              ${freq}
+              <div class="frequency-bar">
+                <div class="frequency-fill" style="width: ${percentage}%"></div>
+              </div>
+            </td>
+          `;
+        });
+        tableHtml += '</tr>';
+      });
+
+      tableHtml += '</tbody></table>';
+      $('#positionTable').html(tableHtml);
+    }
+  </script>
+</body>
+</html>

@@ -1,127 +1,366 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-1BBLZ2TCQK"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag() { dataLayer.push(arguments); }
-    gtag('js', new Date());
-
-    gtag('config', 'G-1BBLZ2TCQK');
-  </script>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta charset="UTF-8" />
-
-  <title>Playing With Letters</title>
-  <!-- Bootstrap CSS -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Playing with Letters - Word Analysis Tools</title>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
-  <!-- Bootstrap Icons -->
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.1/font/bootstrap-icons.min.css"
-    rel="stylesheet">
-  <link href="style.css" rel="stylesheet">
-  <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.1/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --primary-color: #2563eb;
+      --secondary-color: #64748b;
+      --dark-bg: #0f172a;
+      --card-bg: #ffffff;
+      --text-primary: #1e293b;
+      --text-secondary: #64748b;
+      --border-color: #e2e8f0;
+      --hover-bg: #f8fafc;
+    }
+
+    [data-theme="dark"] {
+      --primary-color: #3b82f6;
+      --card-bg: #1e293b;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --border-color: #334155;
+      --hover-bg: #334155;
+      --dark-bg: #0f172a;
+    }
+/* Apply primary color to headings + table cells in dark mode */
+[data-theme="dark"] h2,
+[data-theme="dark"] h3,
+[data-theme="dark"] td {
+  color: var(--primary-color);
+}
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: var(--hover-bg);
+      color: var(--text-primary);
+      transition: background-color 0.3s ease;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    .header {
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border-color);
+      padding: 1.5rem 0;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .header-content {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 0 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--primary-color);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .logo i {
+      font-size: 1.75rem;
+    }
+
+    .theme-toggle {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 1.5rem;
+      cursor: pointer;
+      padding: 0.5rem;
+      border-radius: 0.5rem;
+      transition: all 0.2s;
+    }
+
+    .theme-toggle:hover {
+      background: var(--hover-bg);
+      color: var(--primary-color);
+    }
+
+    /* Hero Section */
+    .hero {
+      text-align: center;
+      padding: 4rem 2rem;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .hero h1 {
+      font-size: 3.5rem;
+      font-weight: 800;
+      margin-bottom: 1rem;
+      background: linear-gradient(135deg, var(--primary-color) 0%, #7c3aed 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero p {
+      font-size: 1.25rem;
+      color: var(--text-secondary);
+      max-width: 600px;
+      margin: 0 auto 1rem;
+      line-height: 1.6;
+    }
+
+    .dictionary-info {
+      display: inline-block;
+      background: var(--card-bg);
+      padding: 0.75rem 1.5rem;
+      border-radius: 2rem;
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      margin-top: 1rem;
+    }
+
+    .dictionary-info strong {
+      color: var(--primary-color);
+      font-weight: 600;
+    }
+
+    /* Tools Grid */
+    .tools-section {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 2rem;
+      margin-top: 2rem;
+    }
+
+    .tool-card {
+      background: var(--card-bg);
+      border-radius: 1rem;
+      padding: 2rem;
+      border: 1px solid var(--border-color);
+      transition: all 0.3s ease;
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+      display: block;
+    }
+
+    .tool-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 24px rgba(0,0,0,0.1);
+      border-color: var(--primary-color);
+    }
+
+    .tool-icon {
+      width: 60px;
+      height: 60px;
+      background: linear-gradient(135deg, var(--primary-color) 0%, #7c3aed 100%);
+      border-radius: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1.5rem;
+      font-size: 1.75rem;
+      color: white;
+    }
+
+    .tool-card h3 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+      color: var(--text-primary);
+    }
+
+    .tool-card p {
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin-bottom: 1.5rem;
+    }
+
+    .tool-badge {
+      display: inline-block;
+      background: var(--hover-bg);
+      color: var(--primary-color);
+      padding: 0.25rem 0.75rem;
+      border-radius: 1rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .featured-badge {
+      background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
+      color: white;
+    }
+
+    /* Footer */
+    .footer {
+      background: var(--card-bg);
+      border-top: 1px solid var(--border-color);
+      padding: 2rem;
+      margin-top: auto;
+      text-align: center;
+      color: var(--text-secondary);
+    }
+
+    .footer a {
+      color: var(--primary-color);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .footer a:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 768px) {
+      .hero h1 {
+        font-size: 2.5rem;
+      }
+
+      .hero p {
+        font-size: 1.1rem;
+      }
+
+      .tools-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
 </head>
-
 <body>
-  <!-- Navigation -->
-  <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom">
-    <div class="container">
-      <a class="navbar-brand fw-bold" href="index.html">Playing with Letters</a>
-
-      <!-- Navbar actions container for mobile -->
-      <div class="navbar-actions">
-        <!-- Theme toggle moved outside collapse -->
-        <div class="theme-toggle" id="themeToggle" role="button" aria-label="Toggle theme">
-          <i class="bi bi-sun-fill"></i>
-        </div>
-
-        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent"
-          aria-controls="navbarContent" aria-expanded="false" aria-label="Toggle navigation">
-          <span class="navbar-toggler-icon"></span>
-        </button>
-      </div>
-      <div class="collapse navbar-collapse" id="navbarContent">
-        <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
-          <li class="nav-item">
-            <a class="nav-link" href="lettercount.html">Letter Count</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="lettercountwords.html">Letter Count with Words</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="prefix.html">Common Prefixes</a>
-          </li>
-        </ul>
-      </div>
+  <!-- Header -->
+  <header class="header">
+    <div class="header-content">
+      <a href="index-new.html" class="logo">
+        <i class="bi bi-alphabet"></i>
+        Playing with Letters
+      </a>
+      <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+        <i class="bi bi-moon-fill"></i>
+      </button>
     </div>
-  </nav>
-  <!-- Main Content -->
-  <main class="py-5">
-    <div class="container">
-      <h1 class="display-3">Playing with Words and Letters</h1>
-      <p>
-        Some random tools to see what makes up a word. You can see the 61336
-        words that make up the dictionary I use
-        <a href="dictionary.json" target="_blank" rel="noopener">here</a>.
-      </p>
-      <div class="row">
-        <div class="col-md-4">
-          <div class="card" style="width: 18rem">
-            <div class="card-body">
-              <h5 class="card-title">Letter Count</h5>
-              <p class="card-text">
-                Counts the number of letters per English word, and throws it
-                in a table.
-              </p>
-              <a href="lettercount.html" class="btn btn-primary">See It In Action</a>
-            </div>
-          </div>
-        </div>
-        <div class="col-md-4">
-          <div class="card" style="width: 18rem">
-            <div class="card-body">
-              <h5 class="card-title">Letter Count with Words</h5>
-              <p class="card-text">
-                Counts the number of letters per English word, and throws it
-                in a table. Includes the words too.
-              </p>
-              <a href="lettercountwords.html" class="btn btn-primary">Take Me There</a>
-            </div>
-          </div>
-        </div>
-        <div class="col-md-4">
-          <div class="card" style="width: 18rem">
-            <div class="card-body">
-              <h5 class="card-title">Words with Common Prefixes</h5>
-              <p class="card-text">
-                Looks at the number of words that share the same prefix
-                letters.
-              </p>
-              <a href="prefix.html" class="btn btn-primary">Check it Out</a>
-            </div>
-          </div>
-        </div>
-      </div>
-      <hr />
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <h1>Some fun tools to analyze English dictionary words.</h1>
+    <p>An optimal Wordle word finder, and some other random tools.</p>
+    <div class="dictionary-info">
+      <i class="bi bi-book"></i> Analysis based on <strong>61,336</strong> English words
     </div>
-  </main>
+  </section>
+
+  <!-- Tools Section -->
+  <section class="tools-section">
+    <div class="tools-grid">
+      <!-- Wordle Optimizer -->
+      <a href="wordle-new.html" class="tool-card">
+        <div class="tool-icon">
+          <i class="bi bi-grid-3x3-gap-fill"></i>
+        </div>
+        <h3>Wordle Optimizer</h3>
+        <p>Find the best starting words using letter frequency. Analyze by position and get optimal 1, 2, or 3-word opening strategies.</p>
+        <span class="tool-badge featured-badge">
+          <i class="bi bi-star-fill"></i> Featured
+        </span>
+      </a>
+
+      <!-- Letter Count -->
+      <a href="lettercount-new.html" class="tool-card">
+        <div class="tool-icon">
+          <i class="bi bi-bar-chart-fill"></i>
+        </div>
+        <h3>Letter Count Analysis</h3>
+        <p>Discover how many words exist for each letter length. Visualize the distribution with interactive charts and export the data.</p>
+        <span class="tool-badge">
+          <i class="bi bi-graph-up"></i> Visualizations
+        </span>
+      </a>
+
+      <!-- Letter Count with Words -->
+      <a href="lettercountwords-new.html" class="tool-card">
+        <div class="tool-icon">
+          <i class="bi bi-list-ul"></i>
+        </div>
+        <h3>Words by Length</h3>
+        <p>Browse all words organized by length. Search, filter, and explore the complete word list with advanced filtering options.</p>
+        <span class="tool-badge">
+          <i class="bi bi-search"></i> Live Search
+        </span>
+      </a>
+
+      <!-- Common Prefixes -->
+      <a href="prefix-new.html" class="tool-card">
+        <div class="tool-icon">
+          <i class="bi bi-shuffle"></i>
+        </div>
+        <h3>Common Prefixes</h3>
+        <p>Explore shared word beginnings in 3+ letter words. Optimized algorithm for instant results and pattern discovery.</p>
+        <span class="tool-badge">
+          <i class="bi bi-lightning-fill"></i> Optimized
+        </span>
+      </a>
+    </div>
+  </section>
+
   <!-- Footer -->
-  <footer class="bg-white border-top py-4 mt-auto">
-    <div class="container">
-      <div class="d-flex justify-content-between align-items-center">
-        <div>
-          Made by <a href="https://www.kylescheer.com" target="_blank">Kyle Scheer</a>
-        </div>
-        <a href="https://github.com/kyletscheer/letters" target="_blank">View Code</a>
-      </div>
-    </div>
+  <footer class="footer">
+    <p>Made by <a href="https://www.kylescheer.com" target="_blank">Kyle Scheer</a> • 
+    <a href="https://github.com/kyletscheer/letters" target="_blank">
+      <i class="bi bi-github"></i> View Code
+    </a></p>
+    <a href='https://ko-fi.com/scheerapps' target='_blank' rel="noopener" title="Support me on Ko-fi">
+            <img height='36' style='border:0px;height:36px;'
+            src='https://storage.ko-fi.com/cdn/kofi5.png?v=6' border='0'
+            alt='Buy Me a Coffee at ko-fi.com' />
+        </a>
   </footer>
-    <!-- Bootstrap Bundle with Popper -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
-    <script src="darkmode.js"></script>
-</body>
 
+  <script>
+    // Theme Toggle
+    const themeToggle = document.getElementById('themeToggle');
+    const html = document.documentElement;
+    const icon = themeToggle.querySelector('i');
+
+    // Load saved theme
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    html.setAttribute('data-theme', savedTheme);
+    updateIcon(savedTheme);
+
+    themeToggle.addEventListener('click', () => {
+      const currentTheme = html.getAttribute('data-theme');
+      const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+      
+      html.setAttribute('data-theme', newTheme);
+      localStorage.setItem('theme', newTheme);
+      updateIcon(newTheme);
+    });
+
+    function updateIcon(theme) {
+      icon.className = theme === 'light' ? 'bi bi-moon-fill' : 'bi bi-sun-fill';
+    }
+  </script>
+</body>
 </html>
