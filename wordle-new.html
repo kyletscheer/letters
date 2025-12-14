@@ -542,7 +542,8 @@
           Optimal Starting Strategies
         </h2>
         <p class="card-description">
-          These recommendations are based on analyzing letter frequency and positional probability across all 5-letter English words. 
+          These recommendations are based on analyzing letter frequency and positional probability across the 5-letter potential Wordle answers dictionary found here - <a href="https://gist.github.com/cfreshman/a03ef2cba789d8cf00c08f767e0fad7b" target="_blank">cfreshman wordle-answers-alphabetical.txt</a>. The recommended word guesses come from a larger dictionary of allowed guesses found here        
+          - <a href="https://gist.github.com/cfreshman/cdcdf777450c5b5301e439061d29694c#file-wordle-allowed-guesses-txt" target="_blank">cfreshman wordle-allowed-guesses.txt</a>. 
           Each word is scored based on how often its letters appear in the dictionary and how well they match common letter positions.
         <br><strong><i>The dictionary this analysis is based on is NOT necessarily the same list the Wordle words are based on.</i></strong>
         </p>
@@ -638,7 +639,7 @@
     </div>
   </div>
 
-  <script>
+<script>
     let allWordScores = [];
     let allCombos2 = [];
     let allCombos3 = [];
@@ -671,22 +672,29 @@
     // Load and analyze dictionary
     $(document).ready(async function() {
       try {
-        const response = await fetch('dictionary.json');
-        const words = await response.json();
-        const fiveLetterWords = words.filter(word => word.length === 5);
+        // Load the list of all allowed guesses (the words to be scored)
+        const allWordsResponse = await fetch('wordledictionary.json');
+        const allWords = await allWordsResponse.json();
+        const allFiveLetterWords = allWords.filter(word => word.length === 5);
+
+        // Load the list of potential Wordle answers (the reference for frequency/position)
+        const answerWordsResponse = await fetch('wordleanswers.json');
+        const answerWords = await answerWordsResponse.json();
+        const answerFiveLetterWords = answerWords.filter(word => word.length === 5);
         
-        analyzeDictionary(fiveLetterWords);
+        // Pass both lists to the analysis function
+        analyzeDictionary(allFiveLetterWords, answerFiveLetterWords);
         
         $('#loading').hide();
         $('#content').show();
       } catch (error) {
-  console.error("Dictionary load error:", error);
-  $('#loading').html('<p style="color: var(--warning-color);">Error loading dictionary: ' + error + '</p>');
-}
+        console.error("Dictionary load error:", error);
+        $('#loading').html('<p style="color: var(--warning-color);">Error loading dictionary: ' + error + '</p>');
+      }
     });
 
-    function analyzeDictionary(words) {
-      // Calculate letter frequencies
+    // UPDATED FUNCTION SIGNATURE AND LOGIC
+    function analyzeDictionary(allGuessWords, allAnswerWords) {
       const letterFreq = {};
       const positionFreq = [{}, {}, {}, {}, {}];
       const alphabet = 'abcdefghijklmnopqrstuvwxyz';
@@ -696,7 +704,8 @@
         positionFreq.forEach(pos => pos[letter] = 0);
       });
 
-      words.forEach(word => {
+      // Calculate frequencies based *only* on the ANSWER list
+      allAnswerWords.forEach(word => {
         const letters = word.toLowerCase().split('');
         letters.forEach((letter, index) => {
           if (letterFreq[letter] !== undefined) {
@@ -706,11 +715,12 @@
         });
       });
 
-      // Calculate optimal starting words
-      calculateAllOptimalWords(words, letterFreq, positionFreq);
+      // Calculate optimal starting words using the FREQUENCIES derived from the ANSWER list
+      // but scoring the words from the ALL GUESS list.
+      calculateAllOptimalWords(allGuessWords, letterFreq, positionFreq);
 
       // Display statistics
-      displayStats(words, letterFreq);
+      displayStats(allAnswerWords, letterFreq); // Use answer words for overall stats
 
       // Create frequency chart
       createFrequencyChart(letterFreq);
@@ -751,7 +761,7 @@ function scoreAllWords(words, letterFreq, positionFreq) {
         const posScore = letters.reduce((sum, letter, index) => 
           sum + positionFreq[index][letter], 0);
         
-        // Bonus for 5 unique letters, as they are better combo-builders
+        // Bonus for 5 unique letters
         const uniqueBonus = uniqueLetters.length === 5 ? 1.05 : 1.0;
         const totalScore = ((freqScore * 0.4) + (posScore * 0.6)) * uniqueBonus;
         
@@ -843,8 +853,7 @@ function findThreeWordCombos(allWordScores, allCombos2) {
         }
       }
 
-      // De-duplicate: [A, B, C] and [A, C, B] might both be found.
-      // We keep only the highest-scoring unique combination.
+      // De-duplicate
       const uniqueCombos = new Map();
       for (const combo of foundCombos) {
         const sortedKey = combo.words.slice().sort().join(',');
@@ -858,14 +867,13 @@ function findThreeWordCombos(allWordScores, allCombos2) {
     }
 
 function displaySingleWords() {
-  // ADD THIS CHECK AT THE TOP
   if (!allWordScores || allWordScores.length === 0) {
     console.error("ERROR: allWordScores array is empty.");
-    $('#singleWordFeature').html('<p>No words found to analyze.</p>'); // Show a message
-    return; // Exit the function
+    $('#singleWordFeature').html('<p>No words found to analyze.</p>'); 
+    return;
   }
   
-  const best = allWordScores[0]; // Now this is safe
+  const best = allWordScores[0];
   
       // Featured word
       $('#singleWordFeature').html(`
@@ -918,9 +926,9 @@ function displaySingleWords() {
     function displayDoubleWords() {
       if (!allCombos2 || allCombos2.length === 0) {
     console.warn("No 2-word combinations were found.");
-    $('#doubleWordFeature').html('<p>No 2-word combinations found matching the criteria.</p>'); // Show a message
-    $('#doubleWordList').html(''); // Clear the list
-    return; // Exit the function
+    $('#doubleWordFeature').html('<p>No 2-word combinations found matching the criteria.</p>');
+    $('#doubleWordList').html('');
+    return;
   }
       
         const best = allCombos2[0];
@@ -986,9 +994,9 @@ function displaySingleWords() {
     function displayTripleWords() {
       if (!allCombos3 || allCombos3.length === 0) {
     console.warn("No 3-word combinations were found.");
-    $('#tripleWordFeature').html('<p>No 3-word combinations found matching the criteria.</p>'); // Show a message
-    $('#tripleWordList').html(''); // Clear the list
-    return; // Exit the function
+    $('#tripleWordFeature').html('<p>No 3-word combinations found matching the criteria.</p>');
+    $('#tripleWordList').html('');
+    return;
   }
         const best = allCombos3[0];
       
@@ -1056,6 +1064,9 @@ function displaySingleWords() {
 
     function displayStats(words, letterFreq) {
       const container = $('#statsGrid');
+      // Clear previous content
+      container.empty();
+      
       const totalLetters = Object.values(letterFreq).reduce((a, b) => a + b, 0);
       const topLetters = Object.entries(letterFreq)
         .sort((a, b) => b[1] - a[1])
@@ -1064,11 +1075,11 @@ function displaySingleWords() {
       container.append(`
         <div class="stat-box">
           <span class="stat-value">${words.length.toLocaleString()}</span>
-          <div class="stat-label">5-Letter Words</div>
+          <div class="stat-label">Possible Wordle Answers</div>
         </div>
         <div class="stat-box">
           <span class="stat-value">${totalLetters.toLocaleString()}</span>
-          <div class="stat-label">Total Letters</div>
+          <div class="stat-label">Total Letters in Answers</div>
         </div>
         <div class="stat-box">
           <span class="stat-value">${topLetters[0][0].toUpperCase()}</span>
@@ -1076,7 +1087,7 @@ function displaySingleWords() {
         </div>
         <div class="stat-box">
           <span class="stat-value">${(totalLetters / words.length).toFixed(1)}</span>
-          <div class="stat-label">Avg Letters/Word</div>
+          <div class="stat-label">Avg Letters/Answer Word</div>
         </div>
       `);
     }
@@ -1088,7 +1099,12 @@ function displaySingleWords() {
       const ctx = document.getElementById('frequencyChart').getContext('2d');
       const isDark = html.getAttribute('data-theme') === 'dark';
       
-      new Chart(ctx, {
+      // Destroy any existing chart instance to avoid conflicts
+      if (window.wordleFrequencyChart) {
+          window.wordleFrequencyChart.destroy();
+      }
+
+      window.wordleFrequencyChart = new Chart(ctx, {
         type: 'bar',
         data: {
           labels: sortedLetters.map(([letter]) => letter.toUpperCase()),
