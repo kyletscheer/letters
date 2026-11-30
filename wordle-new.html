@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Wordle Optimizer - Playing with Letters</title>
+  <title>Wordle Optimizer - Score Your Starting Word | Playing with Letters</title>
+  <meta name="description" content="Type any Wordle starting word (or 2–3 word opening) and get an instant score: information in bits, answers left, rank among 12,972 guesses, and a simulation of all 2,315 games.">
+  <link rel="icon" href="favicon.ico">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.1/font/bootstrap-icons.min.css" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
-  <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
   <style>
     :root {
       --primary-color: #2563eb;
@@ -20,6 +21,10 @@
       --text-secondary: #64748b;
       --border-color: #e2e8f0;
       --hover-bg: #f8fafc;
+      --tile-green: #538d4e;
+      --tile-yellow: #c9a227;
+      --tile-gray: #787c7e;
+      --tile-empty: #d3d6da;
     }
 
     [data-theme="dark"] {
@@ -30,13 +35,12 @@
       --border-color: #334155;
       --hover-bg: #334155;
       --dark-bg: #0f172a;
+      --tile-gray: #4b5563;
+      --tile-empty: #475569;
     }
-/* Apply primary color to headings + table cells in dark mode */
-[data-theme="dark"] h2,
-[data-theme="dark"] h3,
-[data-theme="dark"] td {
-  color: var(--primary-color);
-}
+    [data-theme="dark"] h2,
+    [data-theme="dark"] h3 { color: var(--primary-color); }
+
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       background: var(--hover-bg);
@@ -44,1143 +48,1088 @@
       transition: background-color 0.3s ease;
       min-height: 100vh;
     }
+    a { color: var(--primary-color); }
 
     .header {
       background: var(--card-bg);
       border-bottom: 1px solid var(--border-color);
       padding: 1.5rem 0;
-      position: sticky;
-      top: 0;
-      z-index: 100;
+      position: sticky; top: 0; z-index: 100;
       box-shadow: 0 1px 3px rgba(0,0,0,0.1);
     }
-
     .header-content {
-      max-width: 1400px;
-      margin: 0 auto;
-      padding: 0 2rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      max-width: 1400px; margin: 0 auto; padding: 0 2rem;
+      display: flex; justify-content: space-between; align-items: center;
     }
-
     .logo {
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: var(--primary-color);
-      text-decoration: none;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
+      font-size: 1.25rem; font-weight: 700; color: var(--primary-color);
+      text-decoration: none; display: flex; align-items: center; gap: 0.5rem;
     }
-
     .theme-toggle {
-      background: none;
-      border: none;
-      color: var(--text-secondary);
-      font-size: 1.5rem;
-      cursor: pointer;
-      padding: 0.5rem;
-      border-radius: 0.5rem;
-      transition: all 0.2s;
+      background: none; border: none; color: var(--text-secondary);
+      font-size: 1.5rem; cursor: pointer; padding: 0.5rem; border-radius: 0.5rem; transition: all 0.2s;
     }
+    .theme-toggle:hover { background: var(--hover-bg); color: var(--primary-color); }
 
-    .theme-toggle:hover {
-      background: var(--hover-bg);
-      color: var(--primary-color);
-    }
-
-    .container {
-      max-width: 1400px;
-      margin: 0 auto;
-      padding: 2rem;
-    }
+    .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
 
     .page-title {
-      font-size: 2.5rem;
-      font-weight: 800;
-      margin-bottom: 0.5rem;
+      font-size: 2.5rem; font-weight: 800; margin-bottom: 0.5rem;
       background: linear-gradient(135deg, var(--primary-color) 0%, #7c3aed 100%);
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
     }
-
-    .page-subtitle {
-      color: var(--text-secondary);
-      font-size: 1.1rem;
-      margin-bottom: 2rem;
-    }
+    .page-subtitle { color: var(--text-secondary); font-size: 1.1rem; margin-bottom: 2rem; max-width: 60rem; }
 
     .card {
-      background: var(--card-bg);
-      border-radius: 1rem;
-      padding: 2rem;
-      border: 1px solid var(--border-color);
-      margin-bottom: 2rem;
+      background: var(--card-bg); color: var(--text-primary);
+      border-radius: 1rem; padding: 2rem;
+      border: 1px solid var(--border-color); margin-bottom: 2rem;
       box-shadow: 0 2px 4px rgba(0,0,0,0.05);
     }
+    .card-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+    .card-description { color: var(--text-secondary); line-height: 1.6; margin-bottom: 1.5rem; }
 
-    .card-title {
-      font-size: 1.5rem;
-      font-weight: 700;
-      margin-bottom: 1rem;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
+    /* ---------- Engine status ---------- */
+    .engine-status {
+      display: flex; align-items: center; gap: 0.75rem;
+      font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1.25rem;
     }
+    .engine-bar { flex: 0 0 160px; height: 6px; background: var(--border-color); border-radius: 3px; overflow: hidden; }
+    .engine-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--primary-color), #7c3aed); transition: width 0.2s; }
+    .engine-status.ready .engine-bar { display: none; }
+    .engine-status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warning-color); }
+    .engine-status.ready .dot { background: var(--success-color); }
 
-    .card-description {
+    /* ---------- Tile input ---------- */
+    .scorer { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 2.5rem; align-items: start; }
+    .scorer > div { min-width: 0; }
+    .board { display: flex; flex-direction: column; gap: 0.5rem; }
+    .tile-row { position: relative; display: flex; gap: 0.4rem; align-items: center; }
+    .tile-row .row-label {
+      width: 1.5rem; font-size: 0.75rem; color: var(--text-secondary); font-weight: 700; text-align: center;
+    }
+    .tile-row input {
+      position: absolute; inset: 0; opacity: 0; width: 100%; cursor: text;
+      font-size: 16px; /* prevents iOS zoom */
+    }
+    .tile {
+      width: 3.4rem; height: 3.4rem;
+      border: 2px solid var(--tile-empty); border-radius: 0.35rem;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.8rem; font-weight: 800; text-transform: uppercase;
+      color: var(--text-primary); background: var(--card-bg);
+      transition: transform 0.08s, border-color 0.15s;
+      user-select: none;
+    }
+    .tile.filled { border-color: var(--text-secondary); animation: pop 0.1s; }
+    .tile-row.focused .tile.cursor { border-color: var(--primary-color); box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-color) 30%, transparent); }
+    .tile-row.invalid .tile { border-color: #ef4444; }
+    .tile-row.optional:not(.focused) .tile:not(.filled) { border-style: dashed; }
+    @keyframes pop { 50% { transform: scale(1.1); } }
+    .tile-row.shake { animation: shake 0.35s; }
+    @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+    .row-clear {
+      background: none; border: none; color: var(--text-secondary); padding: 0 0.25rem; font-size: 1.1rem;
+      position: relative; z-index: 2; visibility: hidden;
+    }
+    .tile-row.has-text .row-clear { visibility: visible; }
+    .row-clear:hover { color: #ef4444; }
+
+    .scorer-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem; }
+    .btn-primary-grad {
+      background: linear-gradient(135deg, var(--primary-color) 0%, #7c3aed 100%);
+      border: none; color: white; font-weight: 700; padding: 0.65rem 1.4rem; border-radius: 0.6rem;
+    }
+    .btn-primary-grad:hover { filter: brightness(1.08); color: white; }
+    .btn-primary-grad:disabled { opacity: 0.6; }
+    .btn-soft {
+      background: var(--hover-bg); border: 1px solid var(--border-color); color: var(--text-primary);
+      font-weight: 600; padding: 0.6rem 1rem; border-radius: 0.6rem;
+    }
+    .btn-soft:hover { border-color: var(--primary-color); color: var(--primary-color); }
+    .hint { font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.75rem; line-height: 1.5; }
+    .chips { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.5rem; }
+    .chip {
+      font-family: 'Courier New', monospace; font-weight: 700; font-size: 0.85rem; text-transform: uppercase;
+      background: var(--hover-bg); border: 1px solid var(--border-color); color: var(--text-primary);
+      border-radius: 999px; padding: 0.2rem 0.7rem; cursor: pointer;
+    }
+    .chip:hover { border-color: var(--primary-color); color: var(--primary-color); }
+
+    /* ---------- Results ---------- */
+    .results-empty {
+      border: 2px dashed var(--border-color); border-radius: 1rem; padding: 3rem 2rem; text-align: center;
       color: var(--text-secondary);
-      line-height: 1.6;
-      margin-bottom: 1.5rem;
     }
-
-    .strategy-tabs {
-      display: flex;
-      gap: 1rem;
-      margin-bottom: 1.5rem;
-      border-bottom: 2px solid var(--border-color);
-      flex-wrap: wrap;
+    .results-empty i { font-size: 2.5rem; display: block; margin-bottom: 0.75rem; color: var(--primary-color); }
+    .verdict {
+      display: flex; gap: 1.5rem; align-items: center;
+      background: linear-gradient(135deg, var(--primary-color) 0%, #7c3aed 100%);
+      color: white; border-radius: 1rem; padding: 1.5rem 1.75rem; margin-bottom: 1.25rem;
     }
+    .grade {
+      flex: 0 0 auto; width: 5.5rem; height: 5.5rem; border-radius: 1rem;
+      background: rgba(255,255,255,0.18); display: flex; align-items: center; justify-content: center;
+      font-size: 2.8rem; font-weight: 900;
+    }
+    .verdict-words { font-family: 'Courier New', monospace; font-weight: 800; font-size: 1.6rem; letter-spacing: 0.08em; }
+    .verdict-line { opacity: 0.95; margin-top: 0.25rem; }
+    .verdict-meter { height: 8px; background: rgba(255,255,255,0.25); border-radius: 4px; margin-top: 0.75rem; overflow: hidden; }
+    .verdict-meter div { height: 100%; background: white; border-radius: 4px; transition: width 0.6s ease; }
+    .badges { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.6rem; }
+    .badge-soft { background: rgba(255,255,255,0.2); border-radius: 999px; padding: 0.15rem 0.6rem; font-size: 0.75rem; font-weight: 600; }
+    .badge-warn { background: #fde68a; color: #78350f; }
 
+    .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem; margin-bottom: 1.5rem; }
+    .metric {
+      background: var(--hover-bg); border: 1px solid var(--border-color); border-radius: 0.75rem; padding: 1rem;
+    }
+    .metric-value { font-size: 1.6rem; font-weight: 800; color: var(--primary-color); line-height: 1.1; }
+    .metric-label { font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.3rem; line-height: 1.35; }
+    .metric-label i { cursor: help; }
+
+    .section-h { font-size: 1.05rem; font-weight: 700; margin: 1.75rem 0 0.75rem; display: flex; gap: 0.5rem; align-items: center; }
+    .section-sub { font-size: 0.85rem; color: var(--text-secondary); margin: -0.5rem 0 0.9rem; }
+
+    /* Tile probability breakdown */
+    .prob-word { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .prob-tile { width: 4.2rem; text-align: center; }
+    .prob-letter {
+      height: 3rem; border-radius: 0.35rem; display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 1.4rem; color: white; text-transform: uppercase;
+    }
+    .stack { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 0.35rem; background: var(--tile-gray); }
+    .stack .g { background: var(--tile-green); }
+    .stack .y { background: var(--tile-yellow); }
+    .prob-num { font-size: 0.7rem; color: var(--text-secondary); margin-top: 0.2rem; line-height: 1.3; }
+    .prob-num b.g { color: var(--tile-green); }
+    .prob-num b.y { color: var(--tile-yellow); }
+
+    /* Outcome buckets */
+    .bucket {
+      display: grid; grid-template-columns: auto 1fr; gap: 0.4rem 1rem; align-items: center;
+      padding: 0.75rem 0; border-bottom: 1px solid var(--border-color);
+    }
+    .bucket:last-child { border-bottom: none; }
+    .mini-row { display: flex; gap: 3px; }
+    .mini-rows { display: flex; flex-direction: column; gap: 3px; }
+    .mini {
+      width: 1.6rem; height: 1.6rem; border-radius: 3px; color: white; font-weight: 800; font-size: 0.8rem;
+      display: flex; align-items: center; justify-content: center; text-transform: uppercase;
+    }
+    .t0 { background: var(--tile-gray); }
+    .t1 { background: var(--tile-yellow); }
+    .t2 { background: var(--tile-green); }
+    .bucket-count { font-weight: 700; }
+    .bucket-count span { color: var(--text-secondary); font-weight: 500; font-size: 0.85rem; }
+    .bucket-sample { font-family: 'Courier New', monospace; font-size: 0.8rem; color: var(--text-secondary); text-transform: uppercase; word-spacing: 0.3rem; }
+    .bucket-bar { height: 4px; background: var(--primary-color); border-radius: 2px; margin-top: 0.3rem; opacity: 0.7; }
+
+    /* Simulation */
+    .sim-box { background: var(--hover-bg); border: 1px solid var(--border-color); border-radius: 0.75rem; padding: 1.25rem; }
+    .sim-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    .sim-avg { font-size: 2.2rem; font-weight: 900; color: var(--primary-color); line-height: 1; }
+    .dist-row { display: flex; align-items: center; gap: 0.5rem; margin: 0.3rem 0; font-size: 0.9rem; }
+    .dist-row .n { width: 1rem; font-weight: 700; text-align: right; }
+    .dist-bar {
+      background: var(--tile-gray); color: white; font-weight: 700; font-size: 0.8rem;
+      padding: 0.1rem 0.45rem; text-align: right; min-width: 2.6rem; white-space: nowrap; border-radius: 2px; transition: width 0.5s ease;
+    }
+    .dist-row.peak .dist-bar { background: var(--tile-green); }
+    .dist-row.fail .dist-bar { background: #ef4444; }
+
+    /* Scoreboard */
+    .scoreboard { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    .scoreboard th { color: var(--text-secondary); font-weight: 600; font-size: 0.8rem; text-align: left; padding: 0.5rem; border-bottom: 2px solid var(--border-color); cursor: pointer; white-space: nowrap; }
+    .scoreboard td { padding: 0.55rem 0.5rem; border-bottom: 1px solid var(--border-color); color: var(--text-primary); }
+    .scoreboard tr.current td { background: color-mix(in srgb, var(--primary-color) 10%, transparent); }
+    .scoreboard td.w { font-family: 'Courier New', monospace; font-weight: 800; text-transform: uppercase; cursor: pointer; color: var(--primary-color); }
+    .grade-pill { display: inline-block; min-width: 2.2rem; text-align: center; border-radius: 0.4rem; font-weight: 800; color: white; padding: 0.05rem 0.4rem; }
+
+    /* ---------- Leaderboards ---------- */
+    .strategy-tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; border-bottom: 2px solid var(--border-color); flex-wrap: wrap; }
     .strategy-tab {
-      background: none;
-      border: none;
-      padding: 1rem 1.5rem;
-      color: var(--text-secondary);
-      font-weight: 600;
-      cursor: pointer;
-      border-bottom: 3px solid transparent;
-      transition: all 0.2s;
-      margin-bottom: -2px;
+      background: none; border: none; padding: 0.9rem 1.2rem; color: var(--text-secondary); font-weight: 600;
+      cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.2s; margin-bottom: -2px;
     }
+    .strategy-tab:hover { color: var(--primary-color); }
+    .strategy-tab.active { color: var(--primary-color); border-bottom-color: var(--primary-color); }
+    .strategy-content { display: none; }
+    .strategy-content.active { display: block; }
 
-    .strategy-tab:hover {
-      color: var(--primary-color);
-    }
-
-    .strategy-tab.active {
-      color: var(--primary-color);
-      border-bottom-color: var(--primary-color);
-    }
-
-    .strategy-content {
-      display: none;
-    }
-
-    .strategy-content.active {
-      display: block;
-    }
-
-    .featured-word {
-      background: linear-gradient(135deg, var(--primary-color) 0%, #7c3aed 100%);
-      border-radius: 1rem;
-      padding: 2rem;
-      color: white;
-      margin-bottom: 2rem;
-    }
-
-    .featured-word h3 {
-      font-size: 1rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      opacity: 0.9;
-      margin-bottom: 1rem;
-    }
-
-    .word-display {
-      font-size: 3rem;
-      font-weight: 800;
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-      margin-bottom: 1rem;
-    }
-
-    .word-stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 1rem;
-      margin-top: 1.5rem;
-    }
-
-    .word-stat {
-      background: rgba(255, 255, 255, 0.2);
-      padding: 1rem;
-      border-radius: 0.5rem;
-    }
-
-    .word-stat-value {
-      font-size: 1.75rem;
-      font-weight: 700;
-      display: block;
-    }
-
-    .word-stat-label {
-      font-size: 0.85rem;
-      opacity: 0.9;
-      margin-top: 0.25rem;
-    }
-
-    .word-list-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 1rem;
-      margin-top: 1.5rem;
-    }
-
+    .word-list-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem; margin-top: 1rem; }
     .word-card {
-      background: var(--hover-bg);
-      border: 1px solid var(--border-color);
-      border-radius: 0.75rem;
-      padding: 1.5rem;
-      transition: all 0.2s;
-      cursor: pointer;
+      background: var(--hover-bg); border: 1px solid var(--border-color); border-radius: 0.75rem;
+      padding: 1.1rem 1.25rem; transition: all 0.2s; cursor: pointer; position: relative;
     }
-
-    .word-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-      border-color: var(--primary-color);
-    }
-
+    .word-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); border-color: var(--primary-color); }
+    .word-card .score-me { position: absolute; top: 1rem; right: 1rem; font-size: 0.75rem; color: var(--text-secondary); opacity: 0; transition: opacity 0.2s; }
+    .word-card:hover .score-me { opacity: 1; color: var(--primary-color); }
     .word-card-rank {
-      display: inline-block;
-      background: var(--primary-color);
-      color: white;
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      text-align: center;
-      line-height: 28px;
-      font-size: 0.85rem;
-      font-weight: 700;
-      margin-bottom: 0.75rem;
+      display: inline-block; background: var(--primary-color); color: white;
+      width: 26px; height: 26px; border-radius: 50%; text-align: center; line-height: 26px;
+      font-size: 0.8rem; font-weight: 700; margin-bottom: 0.5rem;
     }
-
     .word-card-word {
-      font-size: 1.75rem;
-      font-weight: 800;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--primary-color);
-      margin-bottom: 0.75rem;
-      font-family: 'Courier New', monospace;
+      font-size: 1.5rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--primary-color); margin-bottom: 0.4rem; font-family: 'Courier New', monospace; line-height: 1.25;
     }
-
-    .word-card-score {
-      color: var(--text-secondary);
-      font-size: 0.9rem;
-      margin-bottom: 0.5rem;
-    }
-
-    .word-card-letters {
-      display: flex;
-      gap: 0.25rem;
-      flex-wrap: wrap;
-      margin-top: 0.75rem;
-    }
-
-    .letter-badge {
-      background: var(--primary-color);
-      color: white;
-      width: 24px;
-      height: 24px;
-      border-radius: 0.25rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.75rem;
-      font-weight: 700;
-      font-family: 'Courier New', monospace;
-    }
-
-    .combo-container {
-      background: var(--hover-bg);
-      border: 2px dashed var(--border-color);
-      border-radius: 1rem;
-      padding: 2rem;
-      margin-bottom: 1.5rem;
-    }
-
-    .combo-words {
-      display: flex;
-      gap: 1rem;
-      flex-wrap: wrap;
-      margin-bottom: 1.5rem;
-    }
-
-    .combo-word {
-      flex: 1;
-      min-width: 200px;
-      background: linear-gradient(135deg, var(--primary-color) 0%, #7c3aed 100%);
-      color: white;
-      padding: 1.5rem;
-      border-radius: 0.75rem;
-      text-align: center;
-    }
-
-    .combo-word-label {
-      font-size: 0.75rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      opacity: 0.9;
-      margin-bottom: 0.5rem;
-    }
-
-    .combo-word-text {
-      font-size: 2rem;
-      font-weight: 800;
-      letter-spacing: 0.1em;
-      font-family: 'Courier New', monospace;
-    }
-
-    .combo-stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 1rem;
-    }
-
-    .combo-stat {
-      text-align: center;
-      padding: 1rem;
-      background: var(--card-bg);
-      border-radius: 0.5rem;
-      border: 1px solid var(--border-color);
-    }
-
-    .combo-stat-value {
-      font-size: 1.5rem;
-      font-weight: 700;
-      color: var(--primary-color);
-      display: block;
-    }
-
-    .combo-stat-label {
-      font-size: 0.85rem;
-      color: var(--text-secondary);
-      margin-top: 0.25rem;
-    }
-
-    .loading {
-      text-align: center;
-      padding: 3rem;
-      color: var(--text-secondary);
-    }
-
+    .word-card-score { color: var(--text-secondary); font-size: 0.85rem; }
+    .loading-inline { color: var(--text-secondary); padding: 2rem 0; text-align: center; }
     .spinner {
-      border: 3px solid var(--border-color);
-      border-top: 3px solid var(--primary-color);
-      border-radius: 50%;
-      width: 40px;
-      height: 40px;
-      animation: spin 1s linear infinite;
-      margin: 0 auto 1rem;
+      border: 3px solid var(--border-color); border-top: 3px solid var(--primary-color); border-radius: 50%;
+      width: 32px; height: 32px; animation: spin 1s linear infinite; margin: 0 auto 0.75rem;
     }
-
-    @keyframes spin {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
-    }
-
-    .chart-container {
-      position: relative;
-      height: 400px;
-      margin-top: 1.5rem;
-    }
-
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 1rem;
-      margin-top: 1.5rem;
-    }
-
-    .stat-box {
-      background: var(--hover-bg);
-      padding: 1.5rem;
-      border-radius: 0.75rem;
-      text-align: center;
-      border: 1px solid var(--border-color);
-    }
-
-    .stat-value {
-      font-size: 2rem;
-      font-weight: 800;
-      color: var(--primary-color);
-      display: block;
-    }
-
-    .stat-label {
-      color: var(--text-secondary);
-      font-size: 0.9rem;
-      margin-top: 0.5rem;
-    }
-
-    .position-table {
-      width: 100%;
-      margin-top: 1.5rem;
-      overflow-x: auto;
-    }
-
-    .position-table table {
-      width: 100%;
-      border-collapse: collapse;
-    }
-
-    .position-table th,
-    .position-table td {
-      padding: 0.75rem;
-      text-align: center;
-      border-bottom: 1px solid var(--border-color);
-    }
-
-    .position-table th {
-      background: var(--hover-bg);
-      font-weight: 600;
-      color: var(--text-secondary);
-      font-size: 0.9rem;
-    }
-
-    .position-table td {
-      font-family: 'Courier New', monospace;
-      font-weight: 600;
-    }
-
-    .frequency-bar {
-      height: 6px;
-      background: var(--border-color);
-      border-radius: 3px;
-      overflow: hidden;
-      margin-top: 0.25rem;
-    }
-
-    .frequency-fill {
-      height: 100%;
-      background: linear-gradient(90deg, var(--primary-color) 0%, #7c3aed 100%);
-      transition: width 0.3s ease;
-    }
+    @keyframes spin { 100% { transform: rotate(360deg); } }
 
     .methodology {
-      background: var(--hover-bg);
-      padding: 1.5rem;
-      border-radius: 0.75rem;
-      border-left: 4px solid var(--primary-color);
-      margin-top: 1.5rem;
+      background: var(--hover-bg); padding: 1.25rem 1.5rem; border-radius: 0.75rem;
+      border-left: 4px solid var(--primary-color); margin-bottom: 1rem;
     }
+    .methodology h4 { font-size: 1.05rem; font-weight: 700; margin-bottom: 0.6rem; color: var(--primary-color); }
+    .methodology p, .methodology li { color: var(--text-secondary); line-height: 1.6; }
+    .methodology p:last-child { margin-bottom: 0; }
 
-    .methodology h4 {
-      font-size: 1.1rem;
-      font-weight: 700;
-      margin-bottom: 0.75rem;
-      color: var(--primary-color);
+    .chart-container { position: relative; height: 340px; margin-top: 1rem; }
+    .chart-small { height: 220px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-top: 1rem; }
+    .stat-box { background: var(--hover-bg); padding: 1.25rem; border-radius: 0.75rem; text-align: center; border: 1px solid var(--border-color); }
+    .stat-value { font-size: 2rem; font-weight: 800; color: var(--primary-color); display: block; }
+    .stat-label { color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.5rem; }
+
+    .position-table { width: 100%; overflow-x: auto; margin-top: 1rem; }
+    .position-table table { width: 100%; border-collapse: separate; border-spacing: 3px; }
+    .position-table th { color: var(--text-secondary); font-weight: 600; font-size: 0.85rem; text-align: center; padding: 0.4rem; }
+    .position-table td {
+      text-align: center; font-family: 'Courier New', monospace; font-weight: 700; padding: 0.35rem;
+      border-radius: 4px; font-size: 0.85rem; color: var(--text-primary);
     }
+    .position-table td.letter { font-weight: 900; color: var(--primary-color); }
 
-    .methodology p {
-      color: var(--text-secondary);
-      line-height: 1.6;
-      margin-bottom: 0.5rem;
+    .toast-msg {
+      position: fixed; left: 50%; bottom: 2rem; transform: translateX(-50%) translateY(150%);
+      background: var(--text-primary); color: var(--card-bg); padding: 0.7rem 1.2rem; border-radius: 0.6rem;
+      font-weight: 600; transition: transform 0.25s, opacity 0.25s; z-index: 1000; opacity: 0; pointer-events: none;
     }
+    .toast-msg.show { transform: translateX(-50%) translateY(0); opacity: 1; }
 
-    .methodology ul {
-      color: var(--text-secondary);
-      line-height: 1.8;
-      margin-left: 1.5rem;
+    @media (min-width: 993px) {
+      .scorer > div:first-child { position: sticky; top: 100px; }
     }
-
-    @media (max-width: 768px) {
-      .page-title {
-        font-size: 2rem;
-      }
-      
-      .word-display {
-        font-size: 2rem;
-      }
-
-      .combo-words {
-        flex-direction: column;
-      }
-      
-      .combo-word {
-        min-width: 100%;
-      }
-
-      .word-card-word {
-        font-size: 1.5rem;
-      }
+    @media (max-width: 992px) {
+      .scorer { grid-template-columns: 1fr; gap: 1.5rem; }
+    }
+    @media (max-width: 576px) {
+      .container { padding: 1rem; }
+      .card { padding: 1.25rem; }
+      .page-title { font-size: 1.9rem; }
+      .tile { width: 3rem; height: 3rem; font-size: 1.5rem; }
+      .verdict { flex-direction: column; align-items: flex-start; }
+      .prob-tile { width: 3.05rem; }
+      .prob-word { gap: 0.35rem; }
+      .prob-num { font-size: 0.62rem; }
     }
   </style>
 </head>
 <body>
   <header class="header">
     <div class="header-content">
-      <a href="index.html" class="logo">
-        <i class="bi bi-alphabet"></i>
-        Playing with Letters
-      </a>
-      <button class="theme-toggle" id="themeToggle">
-        <i class="bi bi-moon-fill"></i>
-      </button>
+      <a href="index.html" class="logo"><i class="bi bi-alphabet"></i> Playing with Letters</a>
+      <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode"><i class="bi bi-moon-fill"></i></button>
     </div>
   </header>
 
   <div class="container">
     <h1 class="page-title"><i class="bi bi-grid-3x3-gap-fill"></i> Wordle Optimizer</h1>
-    <p class="page-subtitle">Find the mathematically optimal starting words using letter frequency and position analysis</p>
+    <p class="page-subtitle">
+      How good is your starting word, really? Type any word, or the 2–3 words you always open with. You'll see how much information
+      they give you, how many answers are likely to be left, and how they do across every possible game.
+    </p>
 
-    <div id="loading" class="loading">
-      <div class="spinner"></div>
-      <p>Analyzing 5-letter words...</p>
+    <!-- ================= Scorer ================= -->
+    <div class="card" id="scorerCard">
+      <h2 class="card-title"><i class="bi bi-bullseye"></i> Score Your Opener</h2>
+      <div class="engine-status" id="engineStatus">
+        <span class="dot"></span>
+        <span id="engineText">Loading word lists…</span>
+        <div class="engine-bar"><div class="engine-fill" id="engineFill"></div></div>
+      </div>
+
+      <div class="scorer">
+        <div>
+          <div class="board" id="board"></div>
+          <div class="scorer-actions">
+            <button class="btn btn-primary-grad" id="scoreBtn"><i class="bi bi-lightning-charge-fill"></i> Score it</button>
+            <button class="btn btn-soft" id="randomBtn" title="Score a random allowed guess"><i class="bi bi-shuffle"></i> Random</button>
+            <button class="btn btn-soft" id="clearBtn" title="Clear all rows"><i class="bi bi-eraser"></i></button>
+          </div>
+          <div class="hint">
+            Type a word and press <kbd>Enter</kbd>. Add a second or third word to score a multi-guess opening.
+            You can also paste something like <code>slate crony</code>.
+          </div>
+          <div class="hint" style="margin-top:1rem">Popular openers people swear by:</div>
+          <div class="chips" id="chips"></div>
+
+          <div id="scoreboardWrap" style="display:none">
+            <div class="section-h" style="justify-content:space-between">
+              <span><i class="bi bi-list-ol"></i> Your scoreboard</span>
+              <button class="btn btn-sm btn-soft" id="clearBoard" style="padding:0.15rem 0.6rem;font-size:0.75rem">Clear</button>
+            </div>
+            <div style="overflow-x:auto"><table class="scoreboard" id="scoreboard"></table></div>
+          </div>
+        </div>
+
+        <div id="results">
+          <div class="results-empty">
+            <i class="bi bi-grid-3x3-gap"></i>
+            <div style="font-weight:700;color:var(--text-primary);margin-bottom:0.35rem">Your report card shows up here</div>
+            Every guess sorts the 2,315 possible answers into groups by the colors it would show.
+            The more groups, and the smaller they are, the better the opener.
+          </div>
+        </div>
+      </div>
     </div>
 
-    <div id="content" style="display: none;">
-      <!-- Optimal Starting Words -->
-      <div class="card">
-        <h2 class="card-title">
-          <i class="bi bi-trophy-fill"></i>
-          Optimal Starting Strategies
-        </h2>
-        <p class="card-description">
-          These recommendations are based on analyzing letter frequency and positional probability across the 5-letter potential Wordle answers dictionary found here - <a href="https://gist.github.com/cfreshman/a03ef2cba789d8cf00c08f767e0fad7b" target="_blank">cfreshman wordle-answers-alphabetical.txt</a>. The recommended word guesses come from a larger dictionary of allowed guesses found here        
-          - <a href="https://gist.github.com/cfreshman/cdcdf777450c5b5301e439061d29694c#file-wordle-allowed-guesses-txt" target="_blank">cfreshman wordle-allowed-guesses.txt</a>. 
-          Each word is scored based on how often its letters appear in the dictionary and how well they match common letter positions.
-        <br><strong><i>The dictionary this analysis is based on is NOT necessarily the same list the Wordle words are based on.</i></strong>
-        </p>
+    <!-- ================= Leaderboards ================= -->
+    <div class="card">
+      <h2 class="card-title"><i class="bi bi-trophy-fill"></i> The Best Openers</h2>
+      <p class="card-description">
+        Computed live in your browser: every one of the <span class="nGuesses">12,972</span> allowed guesses is checked against every one of the
+        <span class="nAnswers">2,315</span> possible answers (about 30 million comparisons). Click any card to score it.
+        Answer list: <a href="https://gist.github.com/cfreshman/a03ef2cba789d8cf00c08f767e0fad7b" target="_blank" rel="noopener">wordle-answers-alphabetical.txt</a>;
+        extra allowed guesses: <a href="https://gist.github.com/cfreshman/cdcdf777450c5b5301e439061d29694c" target="_blank" rel="noopener">wordle-allowed-guesses.txt</a>.
+        <br><strong><i>This is the original answer list. The New York Times has since edited it, so today's puzzles may differ slightly.</i></strong>
+      </p>
 
-        <!-- Strategy Tabs -->
-        <div class="strategy-tabs">
-          <button class="strategy-tab active" data-tab="single">Single Word</button>
-          <button class="strategy-tab" data-tab="double">2-Word Combo</button>
-          <button class="strategy-tab" data-tab="triple">3-Word Combo</button>
-        </div>
-
-        <!-- Single Word Strategy -->
-        <div class="strategy-content active" id="single-content">
-          <div class="methodology">
-            <h4><i class="bi bi-lightbulb-fill"></i> How It Works</h4>
-            <p>Each word is scored using a combination of:</p>
-            <ul>
-              <li><strong>Letter Frequency (40%):</strong> How common each unique letter is across all 5-letter words</li>
-              <li><strong>Position Frequency (60%):</strong> How often each letter appears in its specific position</li>
-            </ul>
-            <p>Words with more unique letters and commonly-positioned letters score higher.</p>
-          </div>
-
-          <div id="singleWordFeature"></div>
-          
-          <h3 style="margin-top: 2rem; margin-bottom: 1rem;">Top 20 Starting Words</h3>
-          <div class="word-list-grid" id="singleWordList"></div>
-        </div>
-
-        <!-- Double Word Strategy -->
-        <div class="strategy-content" id="double-content">
-          <div class="methodology">
-            <h4><i class="bi bi-lightbulb-fill"></i> How It Works</h4>
-            <p>Two-word combinations are optimized for maximum letter coverage:</p>
-            <ul>
-              <li><strong>Zero Overlap:</strong> The two words share no common letters</li>
-              <li><strong>10 Unique Letters:</strong> Together they test 10 different letters</li>
-              <li><strong>Combined Score:</strong> Both words individually have high frequency scores</li>
-            </ul>
-            <p>This strategy eliminates ~38% of the alphabet in just two guesses.</p>
-          </div>
-
-          <div id="doubleWordFeature"></div>
-
-          <h3 style="margin-top: 2rem; margin-bottom: 1rem;">Top 10 Two-Word Combinations</h3>
-          <div class="word-list-grid" id="doubleWordList"></div>
-        </div>
-
-        <!-- Triple Word Strategy -->
-        <div class="strategy-content" id="triple-content">
-          <div class="methodology">
-            <h4><i class="bi bi-lightbulb-fill"></i> How It Works</h4>
-            <p>Three-word combinations provide maximum elimination:</p>
-            <ul>
-              <li><strong>15 Unique Letters:</strong> Tests more than half the alphabet</li>
-              <li><strong>No Overlap:</strong> All 15 letters are different across the three words</li>
-              <li><strong>Optimal Coverage:</strong> High-frequency letters in common positions</li>
-            </ul>
-            <p>This aggressive strategy is best for hard mode or when you want maximum information.</p>
-          </div>
-
-          <div id="tripleWordFeature"></div>
-
-          <h3 style="margin-top: 2rem; margin-bottom: 1rem;">Top 10 Three-Word Combinations</h3>
-          <div class="word-list-grid" id="tripleWordList"></div>
-        </div>
+      <div class="strategy-tabs">
+        <button class="strategy-tab active" data-tab="single">Single Word</button>
+        <button class="strategy-tab" data-tab="double">2-Word Opening</button>
+        <button class="strategy-tab" data-tab="triple">3-Word Opening</button>
+        <button class="strategy-tab" data-tab="classic">Classic Letter Score</button>
       </div>
 
-      <!-- Letter Frequency Chart -->
-      <div class="card">
-        <h2 class="card-title">
-          <i class="bi bi-bar-chart-fill"></i>
-          Letter Frequency in 5-Letter Words
-        </h2>
-        <div class="stats-grid" id="statsGrid"></div>
-        <div class="chart-container">
-          <canvas id="frequencyChart"></canvas>
+      <div class="strategy-content active" id="single-content">
+        <div class="methodology">
+          <h4><i class="bi bi-lightbulb-fill"></i> Ranked by information (bits)</h4>
+          <p>Each bit of information halves the pool of possible answers. A 5.9-bit opener cuts 2,315 answers to about 40 on a typical game.
+          That's why vowel-heavy words do worse than they feel: ADIEU ranks #3,136 and AUDIO ranks #5,621. Four vowels tell you which vowels are there, but nothing about the consonants.</p>
         </div>
+        <div class="word-list-grid" id="singleWordList"><div class="loading-inline"><div class="spinner"></div>Crunching…</div></div>
       </div>
 
-      <!-- Position Analysis -->
-      <div class="card">
-        <h2 class="card-title">
-          <i class="bi bi-grid-fill"></i>
-          Letter Position Frequency
-        </h2>
-        <p class="card-description">
-          Shows how often each letter appears in each position (1-5) across all 5-letter words. 
-          This data helps identify which letters are most common in specific positions.
-        </p>
-        <div class="position-table" id="positionTable"></div>
+      <div class="strategy-content" id="double-content">
+        <div class="methodology">
+          <h4><i class="bi bi-lightbulb-fill"></i> Best pairs, played together</h4>
+          <p>These pairs maximize the information from <em>both</em> guesses together. Letter overlap is allowed: sometimes repeating a letter
+          in a new spot pins down its position, which is worth more than testing a rare letter like Q or J.
+          We search the strongest first words against the top 4,000 second words, then fine-tune by swapping one word at a time.</p>
+        </div>
+        <div class="word-list-grid" id="doubleWordList"><div class="loading-inline"><div class="spinner"></div>Searching pairs…</div></div>
+      </div>
+
+      <div class="strategy-content" id="triple-content">
+        <div class="methodology">
+          <h4><i class="bi bi-lightbulb-fill"></i> Best triples</h4>
+          <p>After three well-chosen guesses, you'll typically be down to one or two possible answers. Notice that the best triple
+          doesn't start with the best single word: SOARE is great alone, but it leaves the wrong letters for guesses two and three.</p>
+        </div>
+        <div class="word-list-grid" id="tripleWordList"><div class="loading-inline"><div class="spinner"></div>Searching triples…</div></div>
+      </div>
+
+      <div class="strategy-content" id="classic-content">
+        <div class="methodology">
+          <h4><i class="bi bi-lightbulb-fill"></i> The original heuristic</h4>
+          <p>The first version of this tool scored words by letter frequency (40%) plus letter-in-position frequency (60%), with a 5% bonus for five
+          unique letters. It's quick, easy to follow, and agrees with information at the very top. Lower down it misjudges words:
+          STOAE is #20 by classic score but only #104 by information, because the score adds up letters one at a time and ignores how they work together.</p>
+        </div>
+        <div class="word-list-grid" id="classicWordList"></div>
+      </div>
+    </div>
+
+    <!-- ================= Letter stats ================= -->
+    <div class="card">
+      <h2 class="card-title"><i class="bi bi-bar-chart-fill"></i> Letter Frequency in Wordle Answers</h2>
+      <div class="stats-grid" id="statsGrid"></div>
+      <div class="chart-container"><canvas id="frequencyChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title"><i class="bi bi-grid-fill"></i> Letter Position Heatmap</h2>
+      <p class="card-description">How often each letter appears in each position across the answers. Darker means more common.
+        S starts 366 answers but ends only 36. That's why S-final plurals like TARES look better on paper than they score.</p>
+      <div class="position-table" id="positionTable"></div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title"><i class="bi bi-calculator"></i> How the Scoring Works</h2>
+      <div class="methodology">
+        <h4>Information (bits)</h4>
+        <p>A guess sorts the answers into up to 243 color patterns (3<sup>5</sup>). If a pattern holds a fraction <em>p</em> of the answers, seeing it
+        gives you −log<sub>2</sub>(<em>p</em>) bits. Information is the average over all answers. With several guesses, the combined patterns
+        from all of them sort the answers together.</p>
+      </div>
+      <div class="methodology">
+        <h4>Answers left</h4>
+        <p>The expected number of answers still possible after your guess(es): Σ size² / 2,315. Lower is better.
+        "Worst case" is the size of the biggest group. For CRANE, that's the 263 answers that come back all gray.</p>
+      </div>
+      <div class="methodology">
+        <h4>Grade</h4>
+        <p>Your information as a percentage of the best opener we found with the same number of words. 99%+ is an A+, and a typical
+        decent opener lands in the B range. For a single word, you'll also see its exact rank among all <span class="nGuesses">12,972</span> allowed guesses.</p>
+      </div>
+      <div class="methodology">
+        <h4>Full-game simulation</h4>
+        <p>Your opener is played against all 2,315 answers. After your fixed guesses, a solver picks whichever allowed guess gives the most information
+        about the answers still possible, with a small tie-break toward guesses that could win outright. It isn't a perfect solver (the best
+        possible average is about 3.42), but it's consistent, which makes it good for comparing openers.</p>
       </div>
     </div>
   </div>
 
+  <div class="toast-msg" id="toast"></div>
+
 <script>
-    let allWordScores = [];
-    let allCombos2 = [];
-    let allCombos3 = [];
+(() => {
+  // ---------------------------------------------------------------- state
+  const state = {
+    ready: false,
+    answers: [], guesses: [], guessSet: new Set(), answerSet: new Set(),
+    bits: null, top: [], pairs: null, triples: null,
+    best: [5.886, 9.633, 10.797],     // replaced by live values once computed
+    current: null, pending: null, simId: 0, scoreId: 0,
+    board: JSON.parse(localStorage.getItem('wordleScoreboard') || '[]'),
+  };
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const fmt = (n, d = 0) => Number(n).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+  const pct = (x, d = 0) => fmt(x * 100, d) + '%';
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-    // Theme Toggle
-    const themeToggle = document.getElementById('themeToggle');
-    const html = document.documentElement;
-    const icon = themeToggle.querySelector('i');
-    const savedTheme = localStorage.getItem('theme') || 'light';
-    html.setAttribute('data-theme', savedTheme);
-    icon.className = savedTheme === 'light' ? 'bi bi-moon-fill' : 'bi bi-sun-fill';
-
-    themeToggle.addEventListener('click', () => {
-      const currentTheme = html.getAttribute('data-theme');
-      const newTheme = currentTheme === 'light' ? 'dark' : 'light';
-      html.setAttribute('data-theme', newTheme);
-      localStorage.setItem('theme', newTheme);
-      icon.className = newTheme === 'light' ? 'bi bi-moon-fill' : 'bi bi-sun-fill';
-    });
-
-    // Tab switching
-    $('.strategy-tab').on('click', function() {
-      const tab = $(this).data('tab');
-      $('.strategy-tab').removeClass('active');
-      $(this).addClass('active');
-      $('.strategy-content').removeClass('active');
-      $(`#${tab}-content`).addClass('active');
-    });
-
-    // Load and analyze dictionary
-    $(document).ready(async function() {
-      try {
-        // Load the list of all allowed guesses (the words to be scored)
-        const allWordsResponse = await fetch('wordledictionary.json');
-        const allWords = await allWordsResponse.json();
-        const allFiveLetterWords = allWords.filter(word => word.length === 5);
-
-        // Load the list of potential Wordle answers (the reference for frequency/position)
-        const answerWordsResponse = await fetch('wordleanswers.json');
-        const answerWords = await answerWordsResponse.json();
-        const answerFiveLetterWords = answerWords.filter(word => word.length === 5);
-        
-        // Pass both lists to the analysis function
-        analyzeDictionary(allFiveLetterWords, answerFiveLetterWords);
-        
-        $('#loading').hide();
-        $('#content').show();
-      } catch (error) {
-        console.error("Dictionary load error:", error);
-        $('#loading').html('<p style="color: var(--warning-color);">Error loading dictionary: ' + error + '</p>');
-      }
-    });
-
-    // UPDATED FUNCTION SIGNATURE AND LOGIC
-    function analyzeDictionary(allGuessWords, allAnswerWords) {
-      const letterFreq = {};
-      const positionFreq = [{}, {}, {}, {}, {}];
-      const alphabet = 'abcdefghijklmnopqrstuvwxyz';
-      
-      alphabet.split('').forEach(letter => {
-        letterFreq[letter] = 0;
-        positionFreq.forEach(pos => pos[letter] = 0);
-      });
-
-      // Calculate frequencies based *only* on the ANSWER list
-      allAnswerWords.forEach(word => {
-        const letters = word.toLowerCase().split('');
-        letters.forEach((letter, index) => {
-          if (letterFreq[letter] !== undefined) {
-            letterFreq[letter]++;
-            positionFreq[index][letter]++;
-          }
-        });
-      });
-
-      // Calculate optimal starting words using the FREQUENCIES derived from the ANSWER list
-      // but scoring the words from the ALL GUESS list.
-      calculateAllOptimalWords(allGuessWords, letterFreq, positionFreq);
-
-      // Display statistics
-      displayStats(allAnswerWords, letterFreq); // Use answer words for overall stats
-
-      // Create frequency chart
-      createFrequencyChart(letterFreq);
-
-      // Create position table
-      createPositionTable(positionFreq);
-    }
-
-function calculateAllOptimalWords(words, letterFreq, positionFreq) {
-      console.log("Starting analysis...");
-
-      // 1. Score all single words
-      allWordScores = scoreAllWords(words, letterFreq, positionFreq);
-      console.log(`Scored ${allWordScores.length} words. Best word: ${allWordScores[0].word}`);
-      
-      // 2. Find 2-word combos
-      allCombos2 = findTwoWordCombos(allWordScores);
-      console.log(`Found ${allCombos2.length} 2-word combinations.`);
-
-      // 3. Find 3-word combos (using the 2-word combos as a base)
-      allCombos3 = findThreeWordCombos(allWordScores, allCombos2);
-      console.log(`Found ${allCombos3.length} 3-word combinations.`);
-
-      // 4. Display all results
-      displaySingleWords();
-      displayDoubleWords();
-      displayTripleWords();
-    }
-    
-function scoreAllWords(words, letterFreq, positionFreq) {
-      const scored = words.map(word => {
-        const letters = word.toLowerCase().split('');
-        const uniqueLetters = [...new Set(letters)];
-        
-        const freqScore = uniqueLetters.reduce((sum, letter) => 
-          sum + letterFreq[letter], 0);
-        
-        const posScore = letters.reduce((sum, letter, index) => 
-          sum + positionFreq[index][letter], 0);
-        
-        // Bonus for 5 unique letters
-        const uniqueBonus = uniqueLetters.length === 5 ? 1.05 : 1.0;
-        const totalScore = ((freqScore * 0.4) + (posScore * 0.6)) * uniqueBonus;
-        
-        return { 
-          word, 
-          score: totalScore, 
-          uniqueLetters: uniqueLetters.length,
-          freqScore,
-          posScore
-        };
-      });
-
-      // Sort all words by score, descending
-      return scored.sort((a, b) => b.score - a.score);
-    }
-
-    function findTwoWordCombos(allWordScores) {
-      let combos = [];
-      
-      // Use Top 200 as anchors
-      const anchorPoolSize = Math.min(200, allWordScores.length);
-      // Search the entire list
-      const searchPoolSize = allWordScores.length;
-
-      for (let i = 0; i < anchorPoolSize; i++) {
-        const word1 = allWordScores[i];
-        
-        // OPTIMIZATION: Don't use words like 'SASSY' as a base
-        if (word1.uniqueLetters < 5) continue; 
-        
-        const letters1 = new Set(word1.word.split(''));
-
-        // Start search *after* the anchor word
-        for (let j = i + 1; j < searchPoolSize; j++) {
-          const word2 = allWordScores[j];
-          
-          // OPTIMIZATION: Second word must also have 5 unique letters
-          if (word2.uniqueLetters < 5) continue; 
-
-          const letters2 = word2.word.split('');
-          const hasOverlap = letters2.some(l => letters1.has(l));
-          
-          if (!hasOverlap) {
-            const comboScore = word1.score + word2.score;
-            combos.push({
-              words: [word1.word, word2.word],
-              score: comboScore,
-              uniqueLetters: 10
-            });
-          }
-        }
-      }
-      
-      return combos.sort((a, b) => b.score - a.score);
-    }
-
-function findThreeWordCombos(allWordScores, allCombos2) {
-      let foundCombos = [];
-      
-      // Use Top 200 best 2-word combos as a base
-      const baseComboPool = allCombos2.slice(0, Math.min(200, allCombos2.length));
-      // Search all words for a 3rd match
-      const searchPoolSize = allWordScores.length;
-
-      for (const combo2 of baseComboPool) {
-        // We already know these have 10 unique letters from the previous step
-        const letters1and2 = new Set([...combo2.words[0].split(''), ...combo2.words[1].split('')]);
-
-        for (let k = 0; k < searchPoolSize; k++) {
-          const word3 = allWordScores[k];
-
-          // OPTIMIZATION: 3rd word must have 5 unique letters
-          if (word3.uniqueLetters < 5) continue;
-
-          // Skip if word is already in the combo
-          if (combo2.words.includes(word3.word)) continue;
-          
-          const letters3 = word3.word.split('');
-          const hasOverlap = letters3.some(l => letters1and2.has(l));
-
-          if (!hasOverlap) {
-            const comboScore = combo2.score + word3.score;
-            foundCombos.push({
-              words: [...combo2.words, word3.word],
-              score: comboScore,
-              uniqueLetters: 15
-            });
-          }
-        }
-      }
-
-      // De-duplicate
-      const uniqueCombos = new Map();
-      for (const combo of foundCombos) {
-        const sortedKey = combo.words.slice().sort().join(',');
-        if (!uniqueCombos.has(sortedKey) || uniqueCombos.get(sortedKey).score < combo.score) {
-          uniqueCombos.set(sortedKey, combo);
-        }
-      }
-
-      const allCombos3 = Array.from(uniqueCombos.values());
-      return allCombos3.sort((a, b) => b.score - a.score);
-    }
-
-function displaySingleWords() {
-  if (!allWordScores || allWordScores.length === 0) {
-    console.error("ERROR: allWordScores array is empty.");
-    $('#singleWordFeature').html('<p>No words found to analyze.</p>'); 
-    return;
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove('show'), 2000);
   }
-  
-  const best = allWordScores[0];
-  
-      // Featured word
-      $('#singleWordFeature').html(`
-        <div class="featured-word">
-          <h3>#1 Recommended Starting Word</h3>
-          <div class="word-display">${best.word.toUpperCase()}</div>
-          <div class="word-stats">
-            <div class="word-stat">
-              <span class="word-stat-value">${best.score.toFixed(0)}</span>
-              <div class="word-stat-label">Total Score</div>
-            </div>
-            <div class="word-stat">
-              <span class="word-stat-value">${best.uniqueLetters}</span>
-              <div class="word-stat-label">Unique Letters</div>
-            </div>
-            <div class="word-stat">
-              <span class="word-stat-value">${best.freqScore.toFixed(0)}</span>
-              <div class="word-stat-label">Frequency Score</div>
-            </div>
-            <div class="word-stat">
-              <span class="word-stat-value">${best.posScore.toFixed(0)}</span>
-              <div class="word-stat-label">Position Score</div>
-            </div>
-          </div>
-        </div>
-      `);
 
-      // Top 20 list
-      const listHtml = allWordScores.slice(0, 20).map((item, index) => {
-        const letters = [...new Set(item.word.split(''))];
-        const letterBadges = letters.map(l => 
-          `<span class="letter-badge">${l.toUpperCase()}</span>`
-        ).join('');
+  // ---------------------------------------------------------------- theme
+  const html = document.documentElement;
+  const themeIcon = $('#themeToggle i');
+  const savedTheme = localStorage.getItem('theme') || 'light';
+  html.setAttribute('data-theme', savedTheme);
+  themeIcon.className = savedTheme === 'light' ? 'bi bi-moon-fill' : 'bi bi-sun-fill';
+  $('#themeToggle').addEventListener('click', () => {
+    const next = html.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    html.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next);
+    themeIcon.className = next === 'light' ? 'bi bi-moon-fill' : 'bi bi-sun-fill';
+    redrawCharts();
+  });
 
-        return `
-          <div class="word-card">
-            <div class="word-card-rank">${index + 1}</div>
-            <div class="word-card-word">${item.word.toUpperCase()}</div>
-            <div class="word-card-score">
-              Score: ${item.score.toFixed(0)} • ${item.uniqueLetters} unique letters
-            </div>
-            <div class="word-card-letters">${letterBadges}</div>
-          </div>
-        `;
-      }).join('');
+  // ---------------------------------------------------------------- tabs
+  $$('.strategy-tab').forEach(btn => btn.addEventListener('click', () => {
+    $$('.strategy-tab').forEach(b => b.classList.toggle('active', b === btn));
+    $$('.strategy-content').forEach(c => c.classList.toggle('active', c.id === btn.dataset.tab + '-content'));
+  }));
 
-      $('#singleWordList').html(listHtml);
-    }
-
-    function displayDoubleWords() {
-      if (!allCombos2 || allCombos2.length === 0) {
-    console.warn("No 2-word combinations were found.");
-    $('#doubleWordFeature').html('<p>No 2-word combinations found matching the criteria.</p>');
-    $('#doubleWordList').html('');
-    return;
+  // ---------------------------------------------------------------- tile board
+  const ROWS = 3;
+  const board = $('#board');
+  for (let r = 0; r < ROWS; r++) {
+    const row = document.createElement('div');
+    row.className = 'tile-row' + (r > 0 ? ' optional' : '');
+    row.innerHTML = `<span class="row-label">${r + 1}</span>` +
+      Array.from({ length: 5 }, () => '<div class="tile"></div>').join('') +
+      `<input type="text" inputmode="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40"
+          aria-label="Guess ${r + 1}${r > 0 ? ' (optional)' : ''}">` +
+      `<button class="row-clear" title="Clear this row" aria-label="Clear row ${r + 1}"><i class="bi bi-x-circle-fill"></i></button>`;
+    board.appendChild(row);
   }
-      
-        const best = allCombos2[0];
-      
-      // Featured combo
-      $('#doubleWordFeature').html(`
-        <div class="combo-container">
-          <div class="combo-words">
-            <div class="combo-word">
-              <div class="combo-word-label">First Word</div>
-              <div class="combo-word-text">${best.words[0].toUpperCase()}</div>
-            </div>
-            <div class="combo-word">
-              <div class="combo-word-label">Second Word</div>
-              <div class="combo-word-text">${best.words[1].toUpperCase()}</div>
-            </div>
-          </div>
-          <div class="combo-stats">
-            <div class="combo-stat">
-              <span class="combo-stat-value">${best.uniqueLetters}</span>
-              <div class="combo-stat-label">Unique Letters</div>
-            </div>
-            <div class="combo-stat">
-              <span class="combo-stat-value">0</span>
-              <div class="combo-stat-label">Letter Overlap</div>
-            </div>
-            <div class="combo-stat">
-              <span class="combo-stat-value">${best.score.toFixed(0)}</span>
-              <div class="combo-stat-label">Combined Score</div>
-            </div>
-            <div class="combo-stat">
-              <span class="combo-stat-value">38%</span>
-              <div class="combo-stat-label">Alphabet Coverage</div>
-            </div>
-          </div>
-        </div>
-      `);
+  const rows = $$('.tile-row', board);
+  const inputs = rows.map(r => $('input', r));
 
-      // Top 10 combos
-      const listHtml = allCombos2.slice(0, 10).map((item, index) => {
-        const allLetters = [...new Set([...item.words[0].split(''), ...item.words[1].split('')])];
-        const letterBadges = allLetters.map(l => 
-          `<span class="letter-badge">${l.toUpperCase()}</span>`
-        ).join('');
-
-        return `
-          <div class="word-card">
-            <div class="word-card-rank">${index + 1}</div>
-            <div class="word-card-word" style="font-size: 1.25rem;">
-              ${item.words[0].toUpperCase()} + ${item.words[1].toUpperCase()}
-            </div>
-            <div class="word-card-score">
-              Score: ${item.score.toFixed(0)} • ${item.uniqueLetters} unique letters
-            </div>
-            <div class="word-card-letters">${letterBadges}</div>
-          </div>
-        `;
-      }).join('');
-
-      $('#doubleWordList').html(listHtml);
-    }
-
-    function displayTripleWords() {
-      if (!allCombos3 || allCombos3.length === 0) {
-    console.warn("No 3-word combinations were found.");
-    $('#tripleWordFeature').html('<p>No 3-word combinations found matching the criteria.</p>');
-    $('#tripleWordList').html('');
-    return;
+  function renderRow(i) {
+    const v = inputs[i].value;
+    const tiles = $$('.tile', rows[i]);
+    tiles.forEach((t, k) => {
+      const ch = v[k] || '';
+      if (t.textContent !== ch) t.textContent = ch;
+      t.classList.toggle('filled', !!ch);
+      t.classList.toggle('cursor', k === Math.min(v.length, 4));
+    });
+    rows[i].classList.toggle('has-text', v.length > 0);
+    rows[i].classList.remove('invalid');
   }
-        const best = allCombos3[0];
-      
-      // Featured combo
-      $('#tripleWordFeature').html(`
-        <div class="combo-container">
-          <div class="combo-words">
-            <div class="combo-word">
-              <div class="combo-word-label">First Word</div>
-              <div class="combo-word-text">${best.words[0].toUpperCase()}</div>
-            </div>
-            <div class="combo-word">
-              <div class="combo-word-label">Second Word</div>
-              <div class="combo-word-text">${best.words[1].toUpperCase()}</div>
-            </div>
-            <div class="combo-word">
-              <div class="combo-word-label">Third Word</div>
-              <div class="combo-word-text">${best.words[2].toUpperCase()}</div>
-            </div>
-          </div>
-          <div class="combo-stats">
-            <div class="combo-stat">
-              <span class="combo-stat-value">${best.uniqueLetters}</span>
-              <div class="combo-stat-label">Unique Letters</div>
-            </div>
-            <div class="combo-stat">
-              <span class="combo-stat-value">0</span>
-              <div class="combo-stat-label">Letter Overlap</div>
-            </div>
-            <div class="combo-stat">
-              <span class="combo-stat-value">${best.score.toFixed(0)}</span>
-              <div class="combo-stat-label">Combined Score</div>
-            </div>
-            <div class="combo-stat">
-              <span class="combo-stat-value">58%</span>
-              <div class="combo-stat-label">Alphabet Coverage</div>
-            </div>
-          </div>
-        </div>
-      `);
+  function setRows(words) {
+    inputs.forEach((inp, i) => { inp.value = (words[i] || '').slice(0, 5); renderRow(i); });
+  }
+  function getWords() { return inputs.map(i => i.value).filter(Boolean); }
 
-      // Top 10 combos
-      const listHtml = allCombos3.slice(0, 10).map((item, index) => {
-        const allLetters = [...new Set([...item.words[0].split(''), ...item.words[1].split(''), ...item.words[2].split('')])];
-        const letterBadges = allLetters.map(l => 
-          `<span class="letter-badge">${l.toUpperCase()}</span>`
-        ).join('');
-
-        return `
-          <div class="word-card">
-            <div class="word-card-rank">${index + 1}</div>
-            <div class="word-card-word" style="font-size: 1rem;">
-              ${item.words[0].toUpperCase()} + ${item.words[1].toUpperCase()} + ${item.words[2].toUpperCase()}
-            </div>
-            <div class="word-card-score">
-              Score: ${item.score.toFixed(0)} • ${item.uniqueLetters} unique letters
-            </div>
-            <div class="word-card-letters">${letterBadges}</div>
-          </div>
-        `;
-      }).join('');
-
-      $('#tripleWordList').html(listHtml);
-    }
-
-    function displayStats(words, letterFreq) {
-      const container = $('#statsGrid');
-      // Clear previous content
-      container.empty();
-      
-      const totalLetters = Object.values(letterFreq).reduce((a, b) => a + b, 0);
-      const topLetters = Object.entries(letterFreq)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 5);
-
-      container.append(`
-        <div class="stat-box">
-          <span class="stat-value">${words.length.toLocaleString()}</span>
-          <div class="stat-label">Possible Wordle Answers</div>
-        </div>
-        <div class="stat-box">
-          <span class="stat-value">${totalLetters.toLocaleString()}</span>
-          <div class="stat-label">Total Letters in Answers</div>
-        </div>
-        <div class="stat-box">
-          <span class="stat-value">${topLetters[0][0].toUpperCase()}</span>
-          <div class="stat-label">Most Common Letter</div>
-        </div>
-        <div class="stat-box">
-          <span class="stat-value">${(totalLetters / words.length).toFixed(1)}</span>
-          <div class="stat-label">Avg Letters/Answer Word</div>
-        </div>
-      `);
-    }
-
-    function createFrequencyChart(letterFreq) {
-      const sortedLetters = Object.entries(letterFreq)
-        .sort((a, b) => b[1] - a[1]);
-      
-      const ctx = document.getElementById('frequencyChart').getContext('2d');
-      const isDark = html.getAttribute('data-theme') === 'dark';
-      
-      // Destroy any existing chart instance to avoid conflicts
-      if (window.wordleFrequencyChart) {
-          window.wordleFrequencyChart.destroy();
+  inputs.forEach((inp, i) => {
+    inp.addEventListener('input', () => {
+      let v = inp.value.toLowerCase();
+      // Pasting "slate crony" or "slate,crony" spreads across rows
+      const parts = v.split(/[^a-z]+/).filter(Boolean);
+      if (parts.length > 1) {
+        const words = getWords().slice(0, i).concat(parts).slice(0, ROWS);
+        setRows(words);
+        inputs[Math.min(words.length, ROWS) - 1].focus();
+        return;
       }
+      v = v.replace(/[^a-z]/g, '').slice(0, 5);
+      inp.value = v;
+      renderRow(i);
+    });
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); runScore(); }
+      else if (e.key === 'Backspace' && inp.value === '' && i > 0) { e.preventDefault(); inputs[i - 1].focus(); }
+      else if ((e.key === 'ArrowDown' || e.key === 'Tab' && !e.shiftKey && inp.value.length === 5) && i < ROWS - 1) { e.preventDefault(); inputs[i + 1].focus(); }
+      else if (e.key === 'ArrowUp' && i > 0) { e.preventDefault(); inputs[i - 1].focus(); }
+    });
+    inp.addEventListener('focus', () => { rows[i].classList.add('focused'); renderRow(i); });
+    inp.addEventListener('blur', () => rows[i].classList.remove('focused'));
+    $('.row-clear', rows[i]).addEventListener('click', e => {
+      e.stopPropagation();
+      const words = inputs.map(x => x.value); words.splice(i, 1); words.push('');
+      setRows(words); inputs[i].focus();
+    });
+  });
+  rows.forEach(r => renderRow(rows.indexOf(r)));
 
-      window.wordleFrequencyChart = new Chart(ctx, {
-        type: 'bar',
-        data: {
-          labels: sortedLetters.map(([letter]) => letter.toUpperCase()),
-          datasets: [{
-            label: 'Frequency',
-            data: sortedLetters.map(([, freq]) => freq),
-            backgroundColor: 'rgba(37, 99, 235, 0.8)',
-            borderColor: 'rgba(37, 99, 235, 1)',
-            borderWidth: 1
-          }]
+  $('#scoreBtn').addEventListener('click', runScore);
+  $('#clearBtn').addEventListener('click', () => { setRows([]); inputs[0].focus(); });
+  $('#randomBtn').addEventListener('click', () => {
+    const pool = state.guesses.length ? state.guesses : ['crane'];
+    setRows([pool[Math.floor(Math.random() * pool.length)]]);
+    runScore();
+  });
+
+  const POPULAR = ['crane', 'adieu', 'slate', 'soare', 'audio', 'raise', 'stare', 'roate', 'arose', 'salet', 'trace', 'house'];
+  $('#chips').innerHTML = POPULAR.map(w => `<button class="chip" data-w="${w}">${w}</button>`).join('') +
+    `<button class="chip" data-w="slate,crony">slate + crony</button><button class="chip" data-w="crane,pilot,dumbs">crane + pilot + dumbs</button>`;
+  $('#chips').addEventListener('click', e => {
+    const c = e.target.closest('.chip'); if (!c) return;
+    loadWords(c.dataset.w.split(','));
+  });
+
+  function loadWords(words, scroll = true) {
+    setRows(words);
+    runScore();
+    if (scroll) $('#scorerCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ---------------------------------------------------------------- grading
+  const GRADES = [[99, 'A+'], [97, 'A'], [95, 'A−'], [92, 'B+'], [89, 'B'], [86, 'B−'], [82, 'C+'], [78, 'C'], [74, 'C−'], [65, 'D'], [0, 'F']];
+  function gradeFor(bits, k) {
+    const ref = state.best[k - 1] || state.best[state.best.length - 1];
+    const p = Math.min(100, bits / ref * 100);
+    return { pct: p, letter: GRADES.find(([t]) => p >= t)[1], ref };
+  }
+  function gradeColor(letter) {
+    if (letter.startsWith('A')) return '#16a34a';
+    if (letter.startsWith('B')) return '#2563eb';
+    if (letter.startsWith('C')) return '#d97706';
+    if (letter.startsWith('D')) return '#ea580c';
+    return '#dc2626';
+  }
+
+  // ---------------------------------------------------------------- worker
+  const worker = new Worker('wordle-worker.js');
+  const engineText = $('#engineText'), engineFill = $('#engineFill');
+  const COMBO_CACHE_KEY = 'wordleCombos.v2';
+
+  worker.onmessage = e => {
+    const m = e.data;
+    switch (m.type) {
+      case 'progress':
+        engineFill.style.width = (m.pct * 100) + '%';
+        engineText.textContent = `Comparing every guess with every answer… ${Math.round(m.pct * 100)}%`;
+        break;
+      case 'ready':
+        state.ready = true;
+        state.bits = m.bits;
+        state.top = m.top;
+        state.best[0] = m.top[0].bits;
+        $('#engineStatus').classList.add('ready');
+        engineText.textContent = `Ready: ${fmt(m.nGuesses)} guesses × ${fmt(m.nAnswers)} answers analyzed`;
+        renderSingles();
+        if (state.pending) { const p = state.pending; state.pending = null; requestScore(p); }
+        break;
+      case 'comboProgress':
+        if (!state.pairs) $$('#doubleWordList .loading-inline, #tripleWordList .loading-inline')
+          .forEach(el => el.lastChild.textContent = `Searching combinations… ${Math.round(m.pct * 100)}%`);
+        break;
+      case 'combosReady':
+        setCombos(m.pairs, m.triples);
+        try { localStorage.setItem(COMBO_CACHE_KEY, JSON.stringify({ pairs: m.pairs, triples: m.triples })); } catch (_) {}
+        break;
+      case 'scoreResult':
+        if (m.id === state.scoreId) showResult(m.result);
+        break;
+      case 'simProgress':
+        if (m.id === state.simId) { const b = $('#simProgress'); if (b) b.style.width = (m.pct * 100) + '%'; }
+        break;
+      case 'simResult':
+        if (m.id === state.simId) showSim(m);
+        break;
+      case 'error':
+        console.error(m.message);
+        toast('Something went wrong. Details are in the console.');
+        break;
+    }
+  };
+
+  function setCombos(pairs, triples) {
+    state.pairs = pairs; state.triples = triples;
+    state.best[1] = Math.max(state.best[1], pairs[0].bits);
+    state.best[2] = Math.max(state.best[2], triples[0].bits);
+    renderComboList('#doubleWordList', pairs);
+    renderComboList('#tripleWordList', triples);
+  }
+
+  async function boot() {
+    try {
+      const [answers, extra] = await Promise.all([
+        fetch('wordleanswers.json').then(r => r.json()),
+        fetch('wordledictionary.json').then(r => r.json()),
+      ]);
+      state.answers = answers.filter(w => /^[a-z]{5}$/.test(w));
+      // The allowed-guess list excludes answers, so merge them: CRANE and SLATE are perfectly good guesses.
+      state.guesses = [...new Set([...state.answers, ...extra.filter(w => /^[a-z]{5}$/.test(w))])];
+      state.guessSet = new Set(state.guesses);
+      state.answerSet = new Set(state.answers);
+      $$('.nGuesses').forEach(el => el.textContent = fmt(state.guesses.length));
+      $$('.nAnswers').forEach(el => el.textContent = fmt(state.answers.length));
+
+      let cached = null;
+      try { cached = JSON.parse(localStorage.getItem(COMBO_CACHE_KEY) || 'null'); } catch (_) {}
+      const useCache = !!(cached && cached.pairs && cached.pairs.length && cached.triples && cached.triples.length);
+      worker.postMessage({ type: 'init', answers: state.answers, guesses: extra, skipCombos: useCache });
+      if (useCache) setCombos(cached.pairs, cached.triples);
+
+      const freq = letterStats(state.answers);
+      renderClassic(freq);
+      renderStats(freq);
+      renderFrequencyChart(freq);
+      renderPositionTable(freq);
+      renderBoard();
+
+      const q = new URLSearchParams(location.search).get('w');
+      if (q) loadWords(q.toLowerCase().split(/[^a-z]+/).filter(Boolean).slice(0, ROWS), false);
+      else inputs[0].focus({ preventScroll: true });
+    } catch (err) {
+      console.error(err);
+      engineText.textContent = 'Error loading word lists: ' + err;
+    }
+  }
+
+  // ---------------------------------------------------------------- scoring
+  function runScore() {
+    const words = getWords();
+    let bad = false;
+    inputs.forEach((inp, i) => {
+      if (inp.value && inp.value.length !== 5) {
+        bad = true; rows[i].classList.add('invalid', 'shake');
+        setTimeout(() => rows[i].classList.remove('shake'), 400);
+      }
+    });
+    if (!words.length) { rows[0].classList.add('shake'); setTimeout(() => rows[0].classList.remove('shake'), 400); inputs[0].focus(); return; }
+    if (bad) { toast('Each guess needs exactly 5 letters'); return; }
+    const url = new URL(location.href); url.searchParams.set('w', words.join(','));
+    history.replaceState(null, '', url);
+    requestScore(words);
+  }
+
+  function requestScore(words) {
+    if (!state.ready) {
+      state.pending = words;
+      $('#results').innerHTML = `<div class="results-empty"><div class="spinner"></div>Warming up the engine. Your score will appear in a moment…</div>`;
+      return;
+    }
+    state.scoreId++;
+    worker.postMessage({ type: 'score', id: state.scoreId, words });
+  }
+
+  function patternTiles(word, p) {
+    const digits = [];
+    for (let i = 0; i < 5; i++) { digits.unshift(p % 3); p = Math.floor(p / 3); }
+    return `<div class="mini-row">${digits.map((d, i) => `<div class="mini t${d}">${word[i]}</div>`).join('')}</div>`;
+  }
+
+  function showResult(r) {
+    state.current = r;
+    const k = r.words.length;
+    const g = gradeFor(r.bits, k);
+    const label = r.words.map(w => w.toUpperCase()).join(' + ');
+    const nA = state.answers.length, nG = state.guesses.length;
+
+    let headline;
+    if (k === 1) {
+      const topPct = r.rank / nG * 100;
+      headline = r.rank === 1 ? 'The single most informative opener there is.' :
+        `#${fmt(r.rank)} of ${fmt(nG)} allowed guesses. Better than ${fmt(100 - topPct, topPct < 1 ? 2 : 1)}% of them.`;
+    } else {
+      headline = g.pct >= 100 ? `Matches or beats the best ${k}-word opening we found!` :
+        `${fmt(g.pct, 1)}% as informative as the best ${k}-word opening we found.`;
+    }
+    const badges = [];
+    r.words.forEach((w, i) => {
+      if (!r.valid[i]) badges.push(`<span class="badge-soft badge-warn"><i class="bi bi-exclamation-triangle-fill"></i> ${w.toUpperCase()} isn't an allowed guess. Here's the math anyway.</span>`);
+      else if (r.answer[i]) badges.push(`<span class="badge-soft"><i class="bi bi-star-fill"></i> ${w.toUpperCase()} can be the answer</span>`);
+    });
+    const dupes = r.words.filter((w, i) => r.words.indexOf(w) !== i);
+    if (dupes.length) badges.push(`<span class="badge-soft badge-warn">Repeating ${dupes[0].toUpperCase()} adds nothing</span>`);
+    const repeated = r.words.flatMap(w => [...w]).filter((c, i, a) => a.indexOf(c) !== i);
+    if (repeated.length && !dupes.length) badges.push(`<span class="badge-soft">${new Set(repeated).size} repeated letter${new Set(repeated).size > 1 ? 's' : ''}</span>`);
+
+    const expected = r.expected;
+    const exactLine = k === 1
+      ? `Chance of a hole-in-one: <b>${pct(r.answer[0] ? 1 / nA : 0, 2)}</b>`
+      : `Answer known for sure after ${k === 2 ? 'both' : 'all three'}: <b>${pct(r.singlesPct, 1)}</b>`;
+
+    const out = `
+      <div class="verdict">
+        <div class="grade" title="${fmt(g.pct, 1)}% of the best ${k}-word opening">${g.letter}</div>
+        <div style="flex:1;min-width:0">
+          <div class="verdict-words">${esc(label)}</div>
+          <div class="verdict-line">${headline}</div>
+          <div class="verdict-meter"><div style="width:0" data-w="${g.pct}"></div></div>
+          <div class="badges">${badges.join('')}</div>
+        </div>
+      </div>
+
+      <div class="metric-grid">
+        <div class="metric"><div class="metric-value">${fmt(r.bits, 2)}</div>
+          <div class="metric-label">bits of information <i class="bi bi-info-circle" title="Each bit halves the pool of possible answers"></i></div></div>
+        <div class="metric"><div class="metric-value">${fmt(expected, expected < 10 ? 1 : 0)}</div>
+          <div class="metric-label">answers left on average, out of ${fmt(nA)}</div></div>
+        <div class="metric"><div class="metric-value">${fmt(r.groups)}</div>
+          <div class="metric-label">distinct color patterns <i class="bi bi-info-circle" title="How many different ways the board can light up"></i></div></div>
+        <div class="metric"><div class="metric-value">${fmt(r.worst)}</div>
+          <div class="metric-label">answers left in the worst case</div></div>
+        <div class="metric"><div class="metric-value">${pct(r.anyHit, 0)}</div>
+          <div class="metric-label">of answers light up at least one tile</div></div>
+        <div class="metric"><div class="metric-value">${k === 1 ? classicScore(r.words[0]) : fmt(r.singlesPct * 100, 1) + '%'}</div>
+          <div class="metric-label">${k === 1 ? 'classic letter score <i class="bi bi-info-circle" title="The original heuristic: 40% letter frequency + 60% position frequency"></i>' : 'chance you know the answer for sure'}</div></div>
+      </div>
+
+      <div class="section-h"><i class="bi bi-palette-fill"></i> What each tile is likely to show</div>
+      <div class="section-sub">Chance each tile comes back <b style="color:var(--tile-green)">green</b>, <b style="color:var(--tile-yellow)">yellow</b> or gray across all ${fmt(nA)} answers.</div>
+      ${r.words.map((w, wi) => `<div class="prob-word">${[...w].map((ch, i) => {
+        const [gray, yel, grn] = r.tiles[wi][i];
+        const dom = grn >= yel && grn >= gray ? 't2' : yel >= gray ? 't1' : 't0';
+        return `<div class="prob-tile" title="${ch.toUpperCase()} in position ${i + 1}: ${pct(grn, 1)} green, ${pct(yel, 1)} yellow, ${pct(gray, 1)} gray">
+          <div class="prob-letter ${dom}">${ch}</div>
+          <div class="stack"><div class="g" style="width:${grn * 100}%"></div><div class="y" style="width:${yel * 100}%"></div></div>
+          <div class="prob-num"><b class="g">${pct(grn)}</b> · <b class="y">${pct(yel)}</b></div></div>`;
+      }).join('')}</div>`).join('')}
+
+      <div class="section-h"><i class="bi bi-diagram-3-fill"></i> Most likely outcomes</div>
+      <div class="section-sub">The biggest groups of answers that would leave you looking at the same colors.</div>
+      <div>${r.biggest.map(b => `
+        <div class="bucket">
+          <div class="mini-rows">${r.words.map((w, i) => patternTiles(w, b.patterns[i])).join('')}</div>
+          <div>
+            <div class="bucket-count">${fmt(b.count)} answer${b.count > 1 ? 's' : ''} <span>· ${pct(b.count / nA, 1)} of games</span></div>
+            <div class="bucket-sample">${b.sample.join(' ')}${b.count > b.sample.length ? ' …' : ''}</div>
+            <div class="bucket-bar" style="width:${Math.max(2, b.count / r.biggest[0].count * 100)}%"></div>
+          </div>
+        </div>`).join('')}
+      </div>
+
+      ${k === 1 ? `
+      <div class="section-h"><i class="bi bi-bar-chart-line-fill"></i> Where ${esc(label)} lands among all ${fmt(nG)} guesses</div>
+      <div class="chart-container chart-small"><canvas id="distChart"></canvas></div>` : ''}
+
+      <div class="section-h"><i class="bi bi-controller"></i> Play every game</div>
+      <div class="sim-box" id="simBox">
+        <div class="sim-head">
+          <div style="color:var(--text-secondary);font-size:0.9rem;max-width:32rem">
+            Open with <b style="color:var(--text-primary)">${esc(label)}</b> against all ${fmt(nA)} answers, and let an information-maximizing solver
+            finish each game. How many guesses does it take?
+          </div>
+          <button class="btn btn-primary-grad" id="simBtn"><i class="bi bi-play-fill"></i> Simulate ${fmt(nA)} games</button>
+        </div>
+        <div id="simOut"></div>
+      </div>
+
+      <div class="scorer-actions" style="margin-top:1.25rem">
+        <button class="btn btn-soft" id="shareBtn"><i class="bi bi-share-fill"></i> Copy share text</button>
+        <button class="btn btn-soft" id="linkBtn"><i class="bi bi-link-45deg"></i> Copy link</button>
+      </div>`;
+
+    $('#results').innerHTML = out;
+    requestAnimationFrame(() => $$('.verdict-meter div').forEach(d => d.style.width = d.dataset.w + '%'));
+    $('#simBtn').addEventListener('click', () => runSim(r.words));
+    $('#shareBtn').addEventListener('click', () => copy(shareText(r, g), 'Share text copied'));
+    $('#linkBtn').addEventListener('click', () => copy(location.href, 'Link copied'));
+    if (k === 1) renderDistChart(r);
+
+    addToBoard(r, g);
+    // Auto-run the simulation if we already have it cached on the scoreboard
+    const prior = state.board.find(e => e.key === r.words.join(','));
+    if (prior && prior.sim) showSim(prior.sim, true);
+  }
+
+  function shareText(r, g) {
+    const label = r.words.map(w => w.toUpperCase()).join(' + ');
+    const tilesLine = r.words.map((w, wi) => [...w].map((_, i) => {
+      const [gray, yel, grn] = r.tiles[wi][i];
+      return grn >= yel && grn >= gray ? '🟩' : yel >= gray ? '🟨' : '⬛';
+    }).join('')).join('\n');
+    const prior = state.board.find(e => e.key === r.words.join(','));
+    const lines = [
+      `My Wordle opener ${label} scores ${g.letter}`,
+      tilesLine,
+      `${fmt(r.bits, 2)} bits · ~${fmt(r.expected, 0)} answers left` + (r.words.length === 1 ? ` · #${fmt(r.rank)} of ${fmt(state.guesses.length)}` : ''),
+    ];
+    if (prior && prior.sim) lines.push(`Solves in ${fmt(prior.sim.avg, 2)} guesses on average`);
+    lines.push(location.href);
+    return lines.join('\n');
+  }
+
+  async function copy(text, msg) {
+    try { await navigator.clipboard.writeText(text); toast(msg); }
+    catch (_) { prompt('Copy this:', text); }
+  }
+
+  // ---------------------------------------------------------------- simulation
+  function runSim(words) {
+    state.simId++;
+    $('#simBtn').disabled = true;
+    $('#simOut').innerHTML = `<div class="engine-bar" style="flex:none;width:100%;margin-top:1rem"><div class="engine-fill" id="simProgress"></div></div>
+      <div class="hint">Playing ${fmt(state.answers.length)} games…</div>`;
+    worker.postMessage({ type: 'simulate', id: state.simId, words });
+  }
+
+  function showSim(m, fromCache = false) {
+    const btn = $('#simBtn'); if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Re-run'; }
+    const total = m.dist.reduce((a, b) => a + b, 0);
+    const max = Math.max(...m.dist);
+    const peak = m.dist.indexOf(max);
+    const in3 = (m.dist[0] + m.dist[1] + m.dist[2]) / total;
+    const rows = m.dist.map((n, i) => `
+      <div class="dist-row ${i === peak ? 'peak' : ''} ${i === 6 && n ? 'fail' : ''}">
+        <span class="n">${i === 6 ? 'X' : i + 1}</span>
+        <div class="dist-bar" style="width:${Math.max(4, n / max * 100)}%">${fmt(n)}</div>
+      </div>`).join('');
+    $('#simOut').innerHTML = `
+      <div style="display:grid;grid-template-columns:auto 1fr;gap:1.5rem;margin-top:1.25rem;align-items:start" class="sim-grid">
+        <div>
+          <div class="sim-avg">${fmt(m.avg, 3)}</div>
+          <div class="metric-label">average guesses</div>
+          <div style="margin-top:0.9rem;font-size:0.9rem">
+            <div><b>${pct(in3, 1)}</b> solved in 3 or fewer</div>
+            <div><b>${m.fails ? fmt(m.fails) : 'Zero'}</b> losses</div>
+            <div><b>${m.worstDepth}</b> guesses at worst</div>
+          </div>
+        </div>
+        <div>${rows}</div>
+      </div>
+      ${m.hardest && m.hardest.length ? `<div class="hint">Toughest answers: <span class="bucket-sample">${m.hardest.slice(0, 10).map(([w, d]) => `${w} (${d})`).join(', ')}</span></div>` : ''}`;
+    if (!fromCache) {
+      const key = m.words.join(',');
+      const entry = state.board.find(e => e.key === key);
+      if (entry) { entry.sim = { avg: m.avg, dist: m.dist, fails: m.fails, worstDepth: m.worstDepth, hardest: m.hardest.slice(0, 10), words: m.words }; saveBoard(); }
+    }
+  }
+
+  // ---------------------------------------------------------------- scoreboard
+  function addToBoard(r, g) {
+    const key = r.words.join(',');
+    const existing = state.board.find(e => e.key === key);
+    const entry = existing || { key, words: r.words };
+    Object.assign(entry, { bits: r.bits, expected: r.expected, rank: r.rank, grade: g.letter, pct: g.pct, worst: r.worst, t: Date.now() });
+    if (!existing) state.board.unshift(entry);
+    state.board = state.board.slice(0, 25);
+    saveBoard();
+  }
+  function saveBoard() {
+    localStorage.setItem('wordleScoreboard', JSON.stringify(state.board));
+    renderBoard();
+  }
+  let boardSort = 'bits';
+  function renderBoard() {
+    $('#scoreboardWrap').style.display = state.board.length ? '' : 'none';
+    if (!state.board.length) return;
+    const sorters = {
+      bits: (a, b) => b.pct - a.pct,
+      expected: (a, b) => a.expected - b.expected,
+      sim: (a, b) => (a.sim ? a.sim.avg : 99) - (b.sim ? b.sim.avg : 99),
+      recent: (a, b) => b.t - a.t,
+    };
+    const list = state.board.slice().sort(sorters[boardSort]);
+    const curKey = state.current && state.current.words.join(',');
+    const arrow = k => boardSort === k ? ' <i class="bi bi-caret-down-fill"></i>' : '';
+    $('#scoreboard').innerHTML = `
+      <thead><tr>
+        <th data-s="recent">Opener${arrow('recent')}</th><th data-s="bits">Grade${arrow('bits')}</th>
+        <th data-s="bits">Bits</th><th data-s="expected">Left${arrow('expected')}</th><th data-s="sim">Avg guesses${arrow('sim')}</th>
+      </tr></thead>
+      <tbody>${list.map(e => `
+        <tr class="${e.key === curKey ? 'current' : ''}">
+          <td class="w" data-k="${esc(e.key)}">${e.words.map(esc).join(' + ')}</td>
+          <td><span class="grade-pill" style="background:${gradeColor(e.grade)}">${e.grade}</span></td>
+          <td>${fmt(e.bits, 2)}</td>
+          <td>${fmt(e.expected, e.expected < 10 ? 1 : 0)}</td>
+          <td>${e.sim ? fmt(e.sim.avg, 2) : '<span style="color:var(--text-secondary)">–</span>'}</td>
+        </tr>`).join('')}</tbody>`;
+  }
+  $('#scoreboard').addEventListener('click', e => {
+    const th = e.target.closest('th'); if (th) { boardSort = th.dataset.s; renderBoard(); return; }
+    const td = e.target.closest('td.w'); if (td) loadWords(td.dataset.k.split(','));
+  });
+  $('#clearBoard').addEventListener('click', () => { state.board = []; saveBoard(); });
+
+  // ---------------------------------------------------------------- leaderboards
+  function wordCard(rank, entry, extra = '') {
+    const words = entry.words;
+    const size = words.length === 1 ? '' : words.length === 2 ? 'font-size:1.2rem' : 'font-size:1rem';
+    return `<div class="word-card" data-k="${words.join(',')}" tabindex="0" role="button" aria-label="Score ${words.join(' ')}">
+      <span class="score-me"><i class="bi bi-bullseye"></i> score it</span>
+      <div class="word-card-rank">${rank}</div>
+      <div class="word-card-word" style="${size}">${words.map(w => w.toUpperCase()).join(' + ')}</div>
+      <div class="word-card-score">${extra || `${fmt(entry.bits, 3)} bits · ~${fmt(entry.expected, entry.expected < 10 ? 2 : 1)} answers left`}</div>
+    </div>`;
+  }
+  function wireCards(sel) {
+    const el = $(sel);
+    el.addEventListener('click', e => { const c = e.target.closest('.word-card'); if (c) loadWords(c.dataset.k.split(',')); });
+    el.addEventListener('keydown', e => { if (e.key === 'Enter') { const c = e.target.closest('.word-card'); if (c) loadWords(c.dataset.k.split(',')); } });
+  }
+  ['#singleWordList', '#doubleWordList', '#tripleWordList', '#classicWordList'].forEach(wireCards);
+
+  function renderSingles() {
+    $('#singleWordList').innerHTML = state.top.slice(0, 24).map((e, i) =>
+      wordCard(i + 1, e, `${fmt(e.bits, 3)} bits · ~${fmt(e.expected, 1)} left · ${fmt(e.groups)} patterns${e.answer[0] ? ' · <i class="bi bi-star-fill" title="Possible answer"></i>' : ''}`)).join('');
+  }
+  function renderComboList(sel, list) {
+    // Keep the list varied: show any two words together at most twice
+    const seen = new Map();
+    list = list.filter(e => {
+      const ps = [];
+      for (let i = 0; i < e.words.length; i++) for (let j = i + 1; j < e.words.length; j++) ps.push([e.words[i], e.words[j]].sort().join());
+      if (e.words.length > 2 && ps.some(p => (seen.get(p) || 0) >= 2)) return false;
+      ps.forEach(p => seen.set(p, (seen.get(p) || 0) + 1));
+      return true;
+    });
+    $(sel).innerHTML = list.slice(0, 18).map((e, i) =>
+      wordCard(i + 1, e, `${fmt(e.bits, 3)} bits · ~${fmt(e.expected, 2)} left · ${pct(e.singlesPct, 0)} solved outright`)).join('');
+  }
+
+  // ---------------------------------------------------------------- classic heuristic + letter stats
+  let classic = null;
+  function letterStats(words) {
+    const letterFreq = {}, positionFreq = [{}, {}, {}, {}, {}];
+    for (const c of 'abcdefghijklmnopqrstuvwxyz') { letterFreq[c] = 0; positionFreq.forEach(p => p[c] = 0); }
+    for (const w of words) [...w].forEach((c, i) => { letterFreq[c]++; positionFreq[i][c]++; });
+    return { letterFreq, positionFreq };
+  }
+  function classicScoreRaw(word, { letterFreq, positionFreq }) {
+    const letters = [...word], unique = [...new Set(letters)];
+    const freqScore = unique.reduce((s, c) => s + (letterFreq[c] || 0), 0);
+    const posScore = letters.reduce((s, c, i) => s + (positionFreq[i][c] || 0), 0);
+    return ((freqScore * 0.4) + (posScore * 0.6)) * (unique.length === 5 ? 1.05 : 1);
+  }
+  function classicScore(word) { return classic ? fmt(classicScoreRaw(word, classic.freq)) : '–'; }
+  function renderClassic(freq) {
+    const scored = state.guesses.map(w => ({ words: [w], score: classicScoreRaw(w, freq) })).sort((a, b) => b.score - a.score);
+    classic = { freq, scored };
+    $('#classicWordList').innerHTML = scored.slice(0, 20).map((e, i) => wordCard(i + 1, e, `Classic score ${fmt(e.score)}`)).join('');
+  }
+
+  function renderStats({ letterFreq }) {
+    const total = Object.values(letterFreq).reduce((a, b) => a + b, 0);
+    const top = Object.entries(letterFreq).sort((a, b) => b[1] - a[1]);
+    $('#statsGrid').innerHTML = `
+      <div class="stat-box"><span class="stat-value">${fmt(state.answers.length)}</span><div class="stat-label">Possible Wordle answers</div></div>
+      <div class="stat-box"><span class="stat-value">${fmt(state.guesses.length)}</span><div class="stat-label">Allowed guesses</div></div>
+      <div class="stat-box"><span class="stat-value">${top.slice(0, 5).map(([c]) => c.toUpperCase()).join(' ')}</span><div class="stat-label">Most common letters</div></div>
+      <div class="stat-box"><span class="stat-value">${pct(top[0][1] / total, 1)}</span><div class="stat-label">of all answer letters are ${top[0][0].toUpperCase()}</div></div>`;
+  }
+
+  const charts = {};
+  let lastFreq = null;
+  function chartColors() {
+    const dark = html.getAttribute('data-theme') === 'dark';
+    return { grid: dark ? '#334155' : '#e2e8f0', tick: dark ? '#94a3b8' : '#64748b', primary: cssVar('--primary-color') };
+  }
+  function renderFrequencyChart(freq) {
+    lastFreq = freq;
+    const sorted = Object.entries(freq.letterFreq).sort((a, b) => b[1] - a[1]);
+    const c = chartColors();
+    charts.freq && charts.freq.destroy();
+    charts.freq = new Chart($('#frequencyChart'), {
+      type: 'bar',
+      data: { labels: sorted.map(([l]) => l.toUpperCase()), datasets: [{ data: sorted.map(([, f]) => f), backgroundColor: c.primary, borderRadius: 4 }] },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `Appears ${fmt(ctx.parsed.y)} times` } } },
+        scales: { y: { beginAtZero: true, grid: { color: c.grid }, ticks: { color: c.tick } }, x: { grid: { display: false }, ticks: { color: c.tick } } },
+      },
+    });
+  }
+  function renderDistChart(r) {
+    if (!state.bits) return;
+    const c = chartColors();
+    const lo = 0, hi = 6, step = 0.1, nb = Math.round((hi - lo) / step);
+    const bins = new Array(nb).fill(0);
+    for (const b of state.bits) bins[Math.min(nb - 1, Math.floor((b - lo) / step))]++;
+    const mine = Math.min(nb - 1, Math.floor((r.bits - lo) / step));
+    charts.dist && charts.dist.destroy();
+    const label = r.words[0].toUpperCase();
+    charts.dist = new Chart($('#distChart'), {
+      type: 'bar',
+      data: {
+        labels: bins.map((_, i) => (lo + i * step).toFixed(1)),
+        datasets: [{
+          data: bins,
+          backgroundColor: bins.map((_, i) => i === mine ? '#f59e0b' : c.primary + '55'),
+          borderColor: bins.map((_, i) => i === mine ? '#f59e0b' : 'transparent'),
+          borderWidth: 2, barPercentage: 1, categoryPercentage: 1,
+        }],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: { duration: 300 },
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: {
+            title: items => `${items[0].label}–${(+items[0].label + step).toFixed(1)} bits`,
+            label: ctx => `${fmt(ctx.parsed.y)} guesses` + (ctx.dataIndex === mine ? ` (${label} is here)` : ''),
+          } },
         },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              callbacks: {
-                label: (context) => `Appears ${context.parsed.y} times`
-              }
-            }
-          },
-          scales: {
-            y: {
-              beginAtZero: true,
-              grid: { color: isDark ? '#334155' : '#e2e8f0' },
-              ticks: { color: isDark ? '#94a3b8' : '#64748b' }
-            },
-            x: {
-              grid: { display: false },
-              ticks: { color: isDark ? '#94a3b8' : '#64748b' }
-            }
-          }
-        }
+        scales: {
+          y: { grid: { color: c.grid }, ticks: { color: c.tick }, title: { display: true, text: 'guesses', color: c.tick } },
+          x: { grid: { display: false }, ticks: { color: c.tick, maxTicksLimit: 13 }, title: { display: true, text: `bits of information (${label} highlighted)`, color: c.tick } },
+        },
+      },
+    });
+  }
+  function redrawCharts() {
+    if (lastFreq) renderFrequencyChart(lastFreq);
+    if (state.current && state.current.words.length === 1 && $('#distChart')) renderDistChart(state.current);
+    if (lastFreq) renderPositionTable(lastFreq);
+  }
+
+  function renderPositionTable({ positionFreq }) {
+    const max = Math.max(...positionFreq.flatMap(p => Object.values(p)));
+    const dark = html.getAttribute('data-theme') === 'dark';
+    let h = '<table><thead><tr><th></th>' + [1, 2, 3, 4, 5].map(i => `<th>Pos ${i}</th>`).join('') + '</tr></thead><tbody>';
+    for (const c of 'abcdefghijklmnopqrstuvwxyz') {
+      h += `<tr><td class="letter">${c.toUpperCase()}</td>`;
+      positionFreq.forEach(p => {
+        const f = p[c], a = Math.sqrt(f / max);
+        const strong = a > 0.6;
+        h += `<td style="background:rgba(${dark ? '59,130,246' : '37,99,235'},${(0.04 + a * 0.9).toFixed(3)});${strong ? 'color:white' : ''}" title="${c.toUpperCase()} in position ${positionFreq.indexOf(p) + 1}: ${f} answers">${f}</td>`;
       });
+      h += '</tr>';
     }
+    $('#positionTable').innerHTML = h + '</tbody></table>';
+  }
 
-    function createPositionTable(positionFreq) {
-      const alphabet = 'abcdefghijklmnopqrstuvwxyz';
-      const maxFreq = Math.max(...positionFreq.flatMap(pos => Object.values(pos)));
-      
-      let tableHtml = `
-        <table>
-          <thead>
-            <tr>
-              <th>Letter</th>
-              <th>Position 1</th>
-              <th>Position 2</th>
-              <th>Position 3</th>
-              <th>Position 4</th>
-              <th>Position 5</th>
-            </tr>
-          </thead>
-          <tbody>
-      `;
-
-      alphabet.split('').forEach(letter => {
-        tableHtml += `<tr><td style="font-weight: bold;">${letter.toUpperCase()}</td>`;
-        positionFreq.forEach(pos => {
-          const freq = pos[letter];
-          const percentage = (freq / maxFreq) * 100;
-          tableHtml += `
-            <td>
-              ${freq}
-              <div class="frequency-bar">
-                <div class="frequency-fill" style="width: ${percentage}%"></div>
-              </div>
-            </td>
-          `;
-        });
-        tableHtml += '</tr>';
-      });
-
-      tableHtml += '</tbody></table>';
-      $('#positionTable').html(tableHtml);
-    }
-  </script>
+  boot();
+})();
+</script>
 </body>
 </html>
